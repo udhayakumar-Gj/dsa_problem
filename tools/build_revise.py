@@ -741,6 +741,24 @@ ARRAYS = {
           (465, "Floyd\u2019s cycle on i -> a[i]; the cycle entry is the duplicate"),
           (21, "two equations (sum and sum of squares), or index-marking")]),
 
+        ('Sliding window', 'grow right, shrink left',
+         '<p>Extend the window with the right edge; while a condition is broken, shrink it from the left; track the '
+         'best. For \u201cexactly K\u201d, count <code>atMost(K) \u2212 atMost(K\u22121)</code>. A fixed window just '
+         'adds the new element and drops the one k behind.</p>'
+         '<pre><code>l=0; for r in 0..n-1: add(a[r])\n  while broken(): remove(a[l]); l++\n  best = max(best, r-l+1)</code></pre>',
+         [(2857, 'longest substring without repeating: shrink when a char repeats'),
+          (930, 'max consecutive ones III: longest window with at most K zeros'),
+          (926, 'fruit into baskets: longest window with at most 2 distinct'),
+          (927, 'longest repeating char replacement: window where len \u2212 maxFreq \u2264 K'),
+          (928, 'longest substring with at most K distinct: shrink when distinct > K'),
+          (988, 'subarrays with K distinct: atMost(K) \u2212 atMost(K\u22121)'),
+          (923, 'binary subarrays with sum: atMost(goal) \u2212 atMost(goal\u22121)'),
+          (924, 'count nice subarrays: odd numbers, atMost(k) \u2212 atMost(k\u22121)'),
+          (925, 'substrings with all three characters: count windows once all present'),
+          (922, 'max points from cards: fixed window of n\u2212k, minimise the middle'),
+          (931, 'minimum window substring: expand to cover, then shrink to minimise'),
+          (279, 'distinct numbers in each subarray: fixed window + frequency map')]),
+
         ('Sorting + two pointers', 'sort, then converge',
          '<p>Sort first, then walk two (or more) pointers inward \u2014 the sortedness tells you which way to move, '
          'replacing a nested loop. The same two-pointer walk also merges two sorted arrays.</p>'

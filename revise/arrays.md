@@ -5,7 +5,7 @@ description: "Pattern-first revision guide for Arrays from Striver's A2Z / SDE /
 <p class="crumbs"><a href="{{ '/' | relative_url }}">Topics</a> › <a href="{{ '/revise/' | relative_url }}">Revise</a> › <span>Arrays</span></p>
 <h1>Revise — Arrays</h1>
 <p class="revise-blurb">Grouped by the technique you reach for, not by difficulty, following the arrays section of your revise doc. Three moves cover most of it: <b>one pass carrying a running state</b> (a max, a count, Kadane's sum); <b>a hash map or prefix sum</b> to turn an O(n²) scan into O(n); and <b>sort, then two pointers</b> once order helps. The rest are specific tricks — the array indexing itself, counting across a merge sort, the matrix drills — worth memorising cold. Each card has the template and a one-line trigger; click a problem for the full walkthrough.</p>
-<p class="revise-stat">43 problems across 11 patterns · 31 solved.</p>
+<p class="revise-stat">55 problems across 12 patterns · 42 solved.</p>
 <p class="revise-fund"><b>Fundamentals first:</b> <a href="{{ "/p/41.html" | relative_url }}">Linear Search</a> · <a href="{{ "/p/38.html" | relative_url }}">Largest Element</a> · <a href="{{ "/p/2764.html" | relative_url }}">Remove duplicates from Sorted array</a>.</p>
 <div class="atglance"><h2>Patterns in this guide</h2><ol>
 <li><a href="#pat-1">Linear scan / running state</a> <span class="glance-tag">track as you go</span> <span class="glance-n">10</span></li>
@@ -14,11 +14,12 @@ description: "Pattern-first revision guide for Arrays from Striver's A2Z / SDE /
 <li><a href="#pat-4">Prefix sum + hash map</a> <span class="glance-tag">running sum, stored</span> <span class="glance-n">5</span></li>
 <li><a href="#pat-5">Cancellation tricks (voting &amp; xor)</a> <span class="glance-tag">pairs cancel</span> <span class="glance-n">3</span></li>
 <li><a href="#pat-6">Index as hash / cyclic</a> <span class="glance-tag">the array indexes itself</span> <span class="glance-n">3</span></li>
-<li><a href="#pat-7">Sorting + two pointers</a> <span class="glance-tag">sort, then converge</span> <span class="glance-n">4</span></li>
-<li><a href="#pat-8">Matrix</a> <span class="glance-tag">walk the 2-D grid</span> <span class="glance-n">3</span></li>
-<li><a href="#pat-9">Intervals</a> <span class="glance-tag">sort by start, sweep</span> <span class="glance-n">1</span></li>
-<li><a href="#pat-10">Divide &amp; conquer (count across the merge)</a> <span class="glance-tag">merge-sort counting</span> <span class="glance-n">2</span></li>
-<li><a href="#pat-11">Arrangement / math</a> <span class="glance-tag">construct by rule</span> <span class="glance-n">3</span></li>
+<li><a href="#pat-7">Sliding window</a> <span class="glance-tag">grow right, shrink left</span> <span class="glance-n">12</span></li>
+<li><a href="#pat-8">Sorting + two pointers</a> <span class="glance-tag">sort, then converge</span> <span class="glance-n">4</span></li>
+<li><a href="#pat-9">Matrix</a> <span class="glance-tag">walk the 2-D grid</span> <span class="glance-n">3</span></li>
+<li><a href="#pat-10">Intervals</a> <span class="glance-tag">sort by start, sweep</span> <span class="glance-n">1</span></li>
+<li><a href="#pat-11">Divide &amp; conquer (count across the merge)</a> <span class="glance-tag">merge-sort counting</span> <span class="glance-n">2</span></li>
+<li><a href="#pat-12">Arrangement / math</a> <span class="glance-tag">construct by rule</span> <span class="glance-n">3</span></li>
 </ol></div>
 <div class="tipbox"><h2>Tips</h2><ul>
 <li>Reach for the simplest pass first: can you answer in <b>one scan with a running variable</b>? Most “easy / medium” array problems are exactly that — don’t sort if you don’t have to.</li>
@@ -115,7 +116,26 @@ Floyd: slow=a[slow]; fast=a[a[fast]]; meet; then walk to the entry</code></pre><
 <tr class=done><td>21</td><td><a href="{{ "/p/21.html" | relative_url }}">Find the repeating and missing number</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">two equations (sum and sum of squares), or index-marking</td></tr>
 </tbody></table></section>
 <section class="pat" id="pat-7">
-<h2>7. Sorting + two pointers<span class="pat-tag">sort, then converge</span></h2>
+<h2>7. Sliding window<span class="pat-tag">grow right, shrink left</span></h2>
+<div class="pat-key"><p>Extend the window with the right edge; while a condition is broken, shrink it from the left; track the best. For “exactly K”, count <code>atMost(K) − atMost(K−1)</code>. A fixed window just adds the new element and drops the one k behind.</p><pre><code>l=0; for r in 0..n-1: add(a[r])
+  while broken(): remove(a[l]); l++
+  best = max(best, r-l+1)</code></pre></div>
+<table class="prob-table"><thead><tr><th>ID</th><th>Problem</th><th>Diff</th><th title="Solved">✓</th><th>How to recognise / the move</th></tr></thead><tbody>
+<tr class=done><td>2857</td><td><a href="{{ "/p/2857.html" | relative_url }}">Longest Substring Without Repeating Characters</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">longest substring without repeating: shrink when a char repeats</td></tr>
+<tr class=done><td>930</td><td><a href="{{ "/p/930.html" | relative_url }}">Max Consecutive Ones III</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">max consecutive ones III: longest window with at most K zeros</td></tr>
+<tr class=done><td>926</td><td><a href="{{ "/p/926.html" | relative_url }}">Fruit Into Baskets</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">fruit into baskets: longest window with at most 2 distinct</td></tr>
+<tr class=done><td>927</td><td><a href="{{ "/p/927.html" | relative_url }}">Longest Repeating Character Replacement</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">longest repeating char replacement: window where len − maxFreq ≤ K</td></tr>
+<tr><td>928</td><td><a href="{{ "/p/928.html" | relative_url }}">Longest Substring With At Most K Distinct Characters</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell"></td><td class="cue">longest substring with at most K distinct: shrink when distinct &gt; K</td></tr>
+<tr class=done><td>988</td><td><a href="{{ "/p/988.html" | relative_url }}">Subarrays with K Different Integers</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">subarrays with K distinct: atMost(K) − atMost(K−1)</td></tr>
+<tr class=done><td>923</td><td><a href="{{ "/p/923.html" | relative_url }}">Binary Subarrays With Sum</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">binary subarrays with sum: atMost(goal) − atMost(goal−1)</td></tr>
+<tr class=done><td>924</td><td><a href="{{ "/p/924.html" | relative_url }}">Count number of Nice subarrays</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">count nice subarrays: odd numbers, atMost(k) − atMost(k−1)</td></tr>
+<tr class=done><td>925</td><td><a href="{{ "/p/925.html" | relative_url }}">Number of Substrings Containing All Three Characters</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">substrings with all three characters: count windows once all present</td></tr>
+<tr class=done><td>922</td><td><a href="{{ "/p/922.html" | relative_url }}">Maximum Points You Can Obtain from Cards</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">max points from cards: fixed window of n−k, minimise the middle</td></tr>
+<tr class=done><td>931</td><td><a href="{{ "/p/931.html" | relative_url }}">Minimum Window Substring</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">minimum window substring: expand to cover, then shrink to minimise</td></tr>
+<tr class=done><td>279</td><td><a href="{{ "/p/279.html" | relative_url }}">Distinct Numbers in Each Subarray</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on GeeksforGeeks">✓</td><td class="cue">distinct numbers in each subarray: fixed window + frequency map</td></tr>
+</tbody></table></section>
+<section class="pat" id="pat-8">
+<h2>8. Sorting + two pointers<span class="pat-tag">sort, then converge</span></h2>
 <div class="pat-key"><p>Sort first, then walk two (or more) pointers inward — the sortedness tells you which way to move, replacing a nested loop. The same two-pointer walk also merges two sorted arrays.</p><pre><code>sort(a)
 for i:
   l=i+1; r=n-1
@@ -126,8 +146,8 @@ for i:
 <tr class=done><td>25</td><td><a href="{{ "/p/25.html" | relative_url }}">Merge two sorted arrays without extra space</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">two pointers from the junction, or the shrinking-gap method</td></tr>
 <tr><td>48</td><td><a href="{{ "/p/48.html" | relative_url }}">Union of two sorted arrays</a></td><td><span class="badge badge-easy">Easy</span></td><td class="done-cell"></td><td class="cue">merge-walk both sorted arrays, emit each value once</td></tr>
 </tbody></table></section>
-<section class="pat" id="pat-8">
-<h2>8. Matrix<span class="pat-tag">walk the 2-D grid</span></h2>
+<section class="pat" id="pat-9">
+<h2>9. Matrix<span class="pat-tag">walk the 2-D grid</span></h2>
 <div class="pat-key"><p>2-D is just indices with bounds. Shrink four walls for a spiral; transpose then reverse rows to rotate; use row 0 and column 0 as flags to zero out in O(1) space.</p><pre><code>rotate 90°: transpose, then reverse each row
 spiral   : top / bottom / left / right walls, peel and shrink</code></pre></div>
 <table class="prob-table"><thead><tr><th>ID</th><th>Problem</th><th>Diff</th><th title="Solved">✓</th><th>How to recognise / the move</th></tr></thead><tbody>
@@ -135,8 +155,8 @@ spiral   : top / bottom / left / right walls, peel and shrink</code></pre></div>
 <tr class=done><td>35</td><td><a href="{{ "/p/35.html" | relative_url }}">Rotate matrix by 90 degrees</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">transpose, then reverse each row</td></tr>
 <tr class=done><td>911</td><td><a href="{{ "/p/911.html" | relative_url }}">Set Matrix Zeroes</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">use row 0 and column 0 as the zero-flags, O(1) space</td></tr>
 </tbody></table></section>
-<section class="pat" id="pat-9">
-<h2>9. Intervals<span class="pat-tag">sort by start, sweep</span></h2>
+<section class="pat" id="pat-10">
+<h2>10. Intervals<span class="pat-tag">sort by start, sweep</span></h2>
 <div class="pat-key"><p>Sort by start, then sweep once: extend the current interval while the next one overlaps, otherwise close it and open a new one.</p><pre><code>sort by start
 for iv in a:
   if iv.start <= cur.end: cur.end = max(cur.end, iv.end)
@@ -144,16 +164,16 @@ for iv in a:
 <table class="prob-table"><thead><tr><th>ID</th><th>Problem</th><th>Diff</th><th title="Solved">✓</th><th>How to recognise / the move</th></tr></thead><tbody>
 <tr class=done><td>715</td><td><a href="{{ "/p/715.html" | relative_url }}">Merge Overlapping Subintervals</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">sort by start, extend the current while the next overlaps</td></tr>
 </tbody></table></section>
-<section class="pat" id="pat-10">
-<h2>10. Divide &amp; conquer (count across the merge)<span class="pat-tag">merge-sort counting</span></h2>
+<section class="pat" id="pat-11">
+<h2>11. Divide &amp; conquer (count across the merge)<span class="pat-tag">merge-sort counting</span></h2>
 <div class="pat-key"><p>Piggyback on merge sort: while merging two sorted halves, each time a right-side element jumps ahead of left-side ones you have found that many pairs — counting in O(n log n), not O(n²).</p><pre><code>mergeSort(l,r): split; recurse; count while merging
 inversion: when a[j] (right) < a[i] (left), add (mid - i + 1)</code></pre></div>
 <table class="prob-table"><thead><tr><th>ID</th><th>Problem</th><th>Diff</th><th title="Solved">✓</th><th>How to recognise / the move</th></tr></thead><tbody>
 <tr><td>20</td><td><a href="{{ "/p/20.html" | relative_url }}">Count Inversions</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell"></td><td class="cue">count the left elements still unmerged when a right one is smaller</td></tr>
 <tr><td>26</td><td><a href="{{ "/p/26.html" | relative_url }}">Reverse Pairs</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell"></td><td class="cue">an extra pass counting a[i] &gt; 2*a[j] before the normal merge</td></tr>
 </tbody></table></section>
-<section class="pat" id="pat-11">
-<h2>11. Arrangement / math<span class="pat-tag">construct by rule</span></h2>
+<section class="pat" id="pat-12">
+<h2>12. Arrangement / math<span class="pat-tag">construct by rule</span></h2>
 <div class="pat-key"><p>No single template — each is a specific constructive rule worth memorising. Next permutation walks a precise dance; the others build the answer from a formula or from prefix/suffix products.</p><pre><code>next perm: rightmost dip a[i]<a[i+1]; swap with next-greater; reverse the suffix
 product-except-self: one prefix-product pass, then one suffix-product pass</code></pre></div>
 <table class="prob-table"><thead><tr><th>ID</th><th>Problem</th><th>Diff</th><th title="Solved">✓</th><th>How to recognise / the move</th></tr></thead><tbody>
