@@ -102,6 +102,17 @@ blockquote{margin:1em 0;padding:.5em 1em;border-left:4px solid var(--accent);bac
 .revise-list{list-style:none;padding:0;margin:1.2em 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .revise-list li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .revise-list .count{display:block;color:var(--muted);font-size:.85rem;margin-top:2px}
+.atglance{margin:1.4em 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:4px 18px 14px}
+.atglance h2{font-size:1.05rem;border:0;margin:.8em 0 .2em;padding:0}
+.atglance ol{margin:.4em 0 0;padding-left:1.4em;columns:2;column-gap:28px}
+.atglance li{margin:.3em 0;break-inside:avoid}
+.glance-tag{color:var(--muted);font-size:.78rem}
+.glance-n{color:var(--muted);font-size:.75rem;float:right}
+.tipbox,.pitbox{margin:1.2em 0;border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;padding:2px 18px 12px;background:var(--card)}
+.pitbox{border-left-color:var(--hard)}
+.tipbox h2,.pitbox h2{font-size:1.05rem;border:0;margin:.7em 0 .2em;padding:0}
+.tipbox li,.pitbox li{margin:.4em 0;font-size:.92rem}
+@media (max-width:620px){.atglance ol{columns:1}}
 .pat{margin:1.8em 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .pat>h2{margin:0;padding:11px 16px;font-size:1.12rem;background:var(--card);border:0;border-bottom:1px solid var(--line)}
 .pat-tag{float:right;font-size:.72rem;font-weight:600;color:var(--btn-bg);text-transform:uppercase;letter-spacing:.03em;padding-top:.25em}

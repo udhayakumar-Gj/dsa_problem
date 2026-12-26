@@ -7,7 +7,39 @@ description: "Pattern-first revision guide for Binary Trees + BST from Striver's
 <p class="revise-blurb">Grouped by the technique you reach for, not by difficulty. Two ideas carry almost all of it. (1) Every tree problem is one recursion where you choose <b>what to return to the parent</b> and <b>when you touch the node</b> (pre / in / post). (2) A BST adds two superpowers: <b>compare and walk one side</b>, and <b>inorder is sorted</b>. Each card has the template and a one-line trigger; click a problem for the full walkthrough.</p>
 <p class="revise-stat">54 problems across 11 patterns · 42 solved.</p>
 <p class="revise-fund"><b>Fundamentals first:</b> <a href="{{ "/p/2865.html" | relative_url }}">Introduction to Trees</a> · <a href="{{ "/p/2864.html" | relative_url }}">Binary Tree Representation in Java</a> · <a href="{{ "/p/1153.html" | relative_url }}">Introduction to BST</a> · <a href="{{ "/p/111.html" | relative_url }}">Requirements needed to construct a unique BT</a>.</p>
-<section class="pat">
+<div class="atglance"><h2>Patterns in this guide</h2><ol>
+<li><a href="#pat-1">Traversals — the four orders</a> <span class="glance-tag">the alphabet</span> <span class="glance-n">11</span></li>
+<li><a href="#pat-2">Bottom-up postorder — the &quot;height&quot; family</a> <span class="glance-tag">the #1 pattern</span> <span class="glance-n">6</span></li>
+<li><a href="#pat-3">Path &amp; ancestor — carry a path, or a parent map</a> <span class="glance-tag">top-down / LCA</span> <span class="glance-n">4</span></li>
+<li><a href="#pat-4">Compare two trees — recurse both in lockstep</a> <span class="glance-tag">two-pointer on trees</span> <span class="glance-n">3</span></li>
+<li><a href="#pat-5">Views &amp; level-order with position</a> <span class="glance-tag">BFS + a coordinate</span> <span class="glance-n">7</span></li>
+<li><a href="#pat-6">Build / construct</a> <span class="glance-tag">root then split</span> <span class="glance-n">3</span></li>
+<li><a href="#pat-7">Restructure pointers in place</a> <span class="glance-tag">rewire L / R</span> <span class="glance-n">3</span></li>
+<li><a href="#pat-8">Serialize / deserialize</a> <span class="glance-tag">tree ↔ string</span> <span class="glance-n">1</span></li>
+<li><a href="#pat-9">BST — search &amp; LCA (walk one side)</a> <span class="glance-tag">BST superpower #1</span> <span class="glance-n">8</span></li>
+<li><a href="#pat-10">BST — kth &amp; validate (inorder is sorted)</a> <span class="glance-tag">BST superpower #2</span> <span class="glance-n">6</span></li>
+<li><a href="#pat-11">BST ↔ tree bridge</a> <span class="glance-tag">reuse the postorder template</span> <span class="glance-n">2</span></li>
+</ol></div>
+<div class="tipbox"><h2>Tips</h2><ul>
+<li>Pick the traversal from the data flow: need results from the children first? <b>postorder</b> (bottom-up). Passing context down, like a valid range or a path? <b>preorder</b> (top-down).</li>
+<li>Before coding, write two lines: what <code>f(node)</code> <b>returns</b>, and what the <b>null base case</b> returns. Everything else follows.</li>
+<li>Keep the answer in <b>one global</b> and return the recurrence value to the parent. Don't force both into the return type; use a field or a tiny holder class.</li>
+<li>BST? Always ask “can I use the order?” — compare to walk <b>one</b> side (O(h)), or do an <b>inorder</b> to get a sorted stream.</li>
+<li>Position matters (views, width, vertical, zig-zag) → <b>BFS with a queue</b> carrying a horizontal distance, level, or index.</li>
+<li>Dry-run a 3-node tree through the base case and the combine step before you trust the recursion.</li>
+</ul></div>
+<div class="pitbox"><h2>Common mistakes</h2><ul>
+<li>Forgetting the <code>null</code> base case → NullPointerException. Decide its value up front (0 for height, a neutral true/0 for checks).</li>
+<li>Height off-by-one: fix a <b>nodes-vs-edges</b> convention once and keep it. <b>Diameter</b> counts edges, so it is <code>L + R</code>, not <code>L + R + 1</code>.</li>
+<li>Max path sum: clamp negative children with <code>max(0, child)</code>; the value that <b>turns</b> at a node <code>node+L+R</code> updates the answer but you <b>return</b> <code>node+max(L,R)</code>.</li>
+<li>Diameter / balanced by calling <code>height()</code> at every node is O(n²). Compute height <b>once</b> bottom-up and update the answer inside that same pass.</li>
+<li>Validate BST: comparing only parent vs child is wrong. Carry a <code>(low, high)</code> range down (use <code>long</code> bounds for MIN/MAX values), or track the inorder <b>prev</b>. Mind strict <code>&lt;</code>.</li>
+<li>BST delete with two children: replace the node with its <b>inorder successor</b> (leftmost of the right subtree), then delete that successor.</li>
+<li>Build from traversals: index the inorder with a <b>HashMap</b> or it becomes O(n²); pass the exact subarray bounds to each side.</li>
+<li>Morris traversal: <b>restore the thread</b> (<code>right = null</code>) after using it, or you corrupt the tree and loop forever.</li>
+<li>Serialize must record the <b>nulls</b> or the shape is ambiguous; deserialize by reading tokens in the same order you wrote them.</li>
+</ul></div>
+<section class="pat" id="pat-1">
 <h2>1. Traversals — the four orders<span class="pat-tag">the alphabet</span></h2>
 <div class="pat-key"><p>Order = when you visit the node relative to its children. Recursive is the default; know the iterative stack versions and the O(1)-space Morris for interviews.</p><pre><code>pre(n):  visit(n); pre(L); pre(R)
 in(n):   in(L);  visit(n); in(R)   // BST: gives sorted order
@@ -26,7 +58,7 @@ level:   queue; pop, visit, push L then R   // BFS, one list per level</code></p
 <tr class=done><td>2791</td><td><a href="{{ "/p/2791.html" | relative_url }}">Morris Preorder Traversal of a Binary Tree</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">Morris preorder: O(1) space, thread the predecessor</td></tr>
 <tr class=done><td>2792</td><td><a href="{{ "/p/2792.html" | relative_url }}">Morris Inorder Traversal of a Binary Tree</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">Morris inorder: O(1) space, visit when you unthread</td></tr>
 </tbody></table></section>
-<section class="pat">
+<section class="pat" id="pat-2">
 <h2>2. Bottom-up postorder — the &quot;height&quot; family<span class="pat-tag">the #1 pattern</span></h2>
 <div class="pat-key"><p>The single highest-value tree template. The function returns a value up to the parent while a global tracks the answer. Learn it once and six problems fall out.</p><pre><code>int f(node):
   if node == null: return 0
@@ -41,7 +73,7 @@ level:   queue; pop, visit, push L then R   // BFS, one list per level</code></p
 <tr class=done><td>185</td><td><a href="{{ "/p/185.html" | relative_url }}">Children Sum Property in Binary Tree</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on takeUforward, GeeksforGeeks">✓</td><td class="cue">children-sum: verify node.val == L + R bottom-up</td></tr>
 <tr><td>117</td><td><a href="{{ "/p/117.html" | relative_url }}">Count total nodes in a complete BT</a></td><td><span class="badge badge-easy">Easy</span></td><td class="done-cell"></td><td class="cue">count nodes in a complete tree: equal left/right height → 2^h−1, else recurse</td></tr>
 </tbody></table></section>
-<section class="pat">
+<section class="pat" id="pat-3">
 <h2>3. Path &amp; ancestor — carry a path, or a parent map<span class="pat-tag">top-down / LCA</span></h2>
 <div class="pat-key"><p>Either push the node onto a path and backtrack on the way up, or build parent pointers with one BFS and then BFS outward. LCA is the odd one: it bubbles up the first node where the two targets split.</p><pre><code>LCA(node, p, q):
   if node == null or node == p or node == q: return node
@@ -54,7 +86,7 @@ level:   queue; pop, visit, push L then R   // BFS, one list per level</code></p
 <tr class=done><td>121</td><td><a href="{{ "/p/121.html" | relative_url }}">Print all nodes at a distance of K in BT</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">nodes at distance K: parent map (BFS), then BFS K levels from the target</td></tr>
 <tr><td>120</td><td><a href="{{ "/p/120.html" | relative_url }}">Minimum time taken to burn the BT from a given Node</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell"></td><td class="cue">burn the tree: same parent-map BFS, count levels to the farthest node</td></tr>
 </tbody></table></section>
-<section class="pat">
+<section class="pat" id="pat-4">
 <h2>4. Compare two trees — recurse both in lockstep<span class="pat-tag">two-pointer on trees</span></h2>
 <div class="pat-key"><p>Walk both trees at once. Both null is fine, exactly one null fails, otherwise values match and the children match — mirrored for symmetry.</p><pre><code>same(a, b):  a==null && b==null -> true;  a==null || b==null -> false
              a.val==b.val && same(a.L,b.L) && same(a.R,b.R)
@@ -64,7 +96,7 @@ symmetric:   mirror(a.L,b.R) && mirror(a.R,b.L)</code></pre></div>
 <tr class=done><td>2784</td><td><a href="{{ "/p/2784.html" | relative_url }}">Symmetric Binary Tree</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">symmetric: compare left-subtree against mirrored right-subtree</td></tr>
 <tr><td>2408</td><td><a href="{{ "/p/2408.html" | relative_url }}">Subtree of Another Tree</a></td><td><span class="badge badge-easy">Easy</span></td><td class="done-cell"></td><td class="cue">subtree: run same() at every node (or serialize + substring)</td></tr>
 </tbody></table></section>
-<section class="pat">
+<section class="pat" id="pat-5">
 <h2>5. Views &amp; level-order with position<span class="pat-tag">BFS + a coordinate</span></h2>
 <div class="pat-key"><p>Level-order BFS carrying a horizontal distance (hd) or a level index. First or last node per level, or per hd, gives the view.</p><pre><code>queue of (node, hd); for top/bottom keep a map hd -> node
 top view  = first node seen at each hd
@@ -78,7 +110,7 @@ bottom view = last node seen at each hd</code></pre></div>
 <tr class=done><td>116</td><td><a href="{{ "/p/116.html" | relative_url }}">Boundary Traversal</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on takeUforward, GeeksforGeeks">✓</td><td class="cue">boundary: left edge + leaves + reversed right edge</td></tr>
 <tr class=done><td>119</td><td><a href="{{ "/p/119.html" | relative_url }}">Maximum Width of BT</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">max width: number nodes 2i / 2i+1, width = last − first + 1</td></tr>
 </tbody></table></section>
-<section class="pat">
+<section class="pat" id="pat-6">
 <h2>6. Build / construct<span class="pat-tag">root then split</span></h2>
 <div class="pat-key"><p>A traversal array names the root; the inorder index tells you how many nodes go left vs right; recurse on the two slices.</p><pre><code>pre[0]  = root  (preorder + inorder)
 post[last] = root  (postorder + inorder)
@@ -88,7 +120,7 @@ find root in inorder -> left size -> recurse both halves</code></pre></div>
 <tr class=done><td>2781</td><td><a href="{{ "/p/2781.html" | relative_url }}">Construct the Binary Tree from Postorder and Inorder Traversal</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell" title="Solved on LeetCode">✓</td><td class="cue">from postorder + inorder: post[last] is the root</td></tr>
 <tr><td>2783</td><td><a href="{{ "/p/2783.html" | relative_url }}">Invert/Flip Binary Tree (Create)</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell"></td><td class="cue">invert / flip: swap the two children recursively</td></tr>
 </tbody></table></section>
-<section class="pat">
+<section class="pat" id="pat-7">
 <h2>7. Restructure pointers in place<span class="pat-tag">rewire L / R</span></h2>
 <div class="pat-key"><p>Change the tree’s own pointers. Flatten rides a reverse-preorder with a prev pointer; tree-to-DLL rides an inorder with a prev pointer.</p><pre><code>flatten: visit right, then left, then node; node.right = prev; node.left = null; prev = node
 to DLL : inorder; prev.right = cur; cur.left = prev</code></pre></div>
@@ -97,14 +129,14 @@ to DLL : inorder; prev.right = cur; cur.left = prev</code></pre></div>
 <tr class=done><td>62</td><td><a href="{{ "/p/62.html" | relative_url }}">Binary Tree to Doubly Linked List</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on takeUforward">✓</td><td class="cue">tree → doubly linked list: inorder + prev linking</td></tr>
 <tr class=done><td>823</td><td><a href="{{ "/p/823.html" | relative_url }}">Populating Next Right Pointers in Each Node</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">connect next-right pointers: use the next links already set one level up</td></tr>
 </tbody></table></section>
-<section class="pat">
+<section class="pat" id="pat-8">
 <h2>8. Serialize / deserialize<span class="pat-tag">tree ↔ string</span></h2>
 <div class="pat-key"><p>Preorder with null markers encodes any tree; rebuild by consuming the stream in the same order.</p><pre><code>serialize:   preorder, write node.val or "#" for null
 deserialize: read tokens in order; "#" -> null, else make node and recurse</code></pre></div>
 <table class="prob-table"><thead><tr><th>ID</th><th>Problem</th><th>Diff</th><th title="Solved">✓</th><th>How to recognise / the move</th></tr></thead><tbody>
 <tr class=done><td>112</td><td><a href="{{ "/p/112.html" | relative_url }}">Serialize and De-serialize BT</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">serialize + deserialize with &quot;#&quot; null markers and a queue</td></tr>
 </tbody></table></section>
-<section class="pat">
+<section class="pat" id="pat-9">
 <h2>9. BST — search &amp; LCA (walk one side)<span class="pat-tag">BST superpower #1</span></h2>
 <div class="pat-key"><p>In a BST, compare at the node and go <b>one</b> way, so everything here is O(height). LCA is the split node: the first place the two values stop agreeing on direction.</p><pre><code>search: while node: t==node.val? found; t&lt;node.val? go left : go right
 LCA   : both &lt; node -> left; both &gt; node -> right; else node is the LCA</code></pre></div>
@@ -118,7 +150,7 @@ LCA   : both &lt; node -> left; both &gt; node -> right; else node is the LCA</c
 <tr class=done><td>101</td><td><a href="{{ "/p/101.html" | relative_url }}">Construct a BST from a preorder traversal</a></td><td><span class="badge badge-medium">Medium</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">construct from preorder: recurse with an (min, max) bound</td></tr>
 <tr class=done><td>2391</td><td><a href="{{ "/p/2391.html" | relative_url }}">Construct BST from given keys</a></td><td><span class="badge badge-easy">Easy</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">construct from a sorted array: mid = root, recurse halves (balanced)</td></tr>
 </tbody></table></section>
-<section class="pat">
+<section class="pat" id="pat-10">
 <h2>10. BST — kth &amp; validate (inorder is sorted)<span class="pat-tag">BST superpower #2</span></h2>
 <div class="pat-key"><p>An inorder walk of a BST emits a sorted stream. Track the previous value, count to k, or run two iterators as a two-pointer.</p><pre><code>validate: inorder must be strictly increasing (keep prev)
 kth     : inorder, stop at the k-th pop   (largest = reverse inorder)</code></pre></div>
@@ -130,7 +162,7 @@ kth     : inorder, stop at the k-th pop   (largest = reverse inorder)</code></pr
 <tr><td>97</td><td><a href="{{ "/p/97.html" | relative_url }}">Correct BST with two nodes swapped</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell"></td><td class="cue">recover two swapped nodes: inorder finds two dips — swap them</td></tr>
 <tr class=done><td>96</td><td><a href="{{ "/p/96.html" | relative_url }}">BST iterator</a></td><td><span class="badge badge-hard">Hard</span></td><td class="done-cell" title="Solved on takeUforward, LeetCode">✓</td><td class="cue">BST iterator: a controlled stack, next() = next inorder value</td></tr>
 </tbody></table></section>
-<section class="pat">
+<section class="pat" id="pat-11">
 <h2>11. BST ↔ tree bridge<span class="pat-tag">reuse the postorder template</span></h2>
 <div class="pat-key"><p>These treat the BST as a plain tree: the same bottom-up postorder shape from the height family, or two inorders merged.</p><pre><code>largest BST in a tree: postorder returns {min, max, size, isBST}
 merge two BSTs: inorder each -> merge two sorted lists -> build balanced</code></pre></div>

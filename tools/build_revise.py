@@ -31,6 +31,39 @@ TREES = {
               '<b>compare and walk one side</b>, and <b>inorder is sorted</b>. Each card has the template and a '
               'one-line trigger; click a problem for the full walkthrough.'),
     'fundamentals': [2865, 2864, 1153, 111],
+    'tips': [
+        'Pick the traversal from the data flow: need results from the children first? <b>postorder</b> '
+        '(bottom-up). Passing context down, like a valid range or a path? <b>preorder</b> (top-down).',
+        'Before coding, write two lines: what <code>f(node)</code> <b>returns</b>, and what the <b>null base '
+        'case</b> returns. Everything else follows.',
+        'Keep the answer in <b>one global</b> and return the recurrence value to the parent. Don\'t force both '
+        'into the return type; use a field or a tiny holder class.',
+        'BST? Always ask \u201ccan I use the order?\u201d \u2014 compare to walk <b>one</b> side (O(h)), or do '
+        'an <b>inorder</b> to get a sorted stream.',
+        'Position matters (views, width, vertical, zig-zag) \u2192 <b>BFS with a queue</b> carrying a horizontal '
+        'distance, level, or index.',
+        'Dry-run a 3-node tree through the base case and the combine step before you trust the recursion.',
+    ],
+    'pitfalls': [
+        'Forgetting the <code>null</code> base case \u2192 NullPointerException. Decide its value up front '
+        '(0 for height, a neutral true/0 for checks).',
+        'Height off-by-one: fix a <b>nodes-vs-edges</b> convention once and keep it. <b>Diameter</b> counts edges, '
+        'so it is <code>L + R</code>, not <code>L + R + 1</code>.',
+        'Max path sum: clamp negative children with <code>max(0, child)</code>; the value that <b>turns</b> at a '
+        'node <code>node+L+R</code> updates the answer but you <b>return</b> <code>node+max(L,R)</code>.',
+        'Diameter / balanced by calling <code>height()</code> at every node is O(n\u00b2). Compute height <b>once</b> '
+        'bottom-up and update the answer inside that same pass.',
+        'Validate BST: comparing only parent vs child is wrong. Carry a <code>(low, high)</code> range down '
+        '(use <code>long</code> bounds for MIN/MAX values), or track the inorder <b>prev</b>. Mind strict <code>&lt;</code>.',
+        'BST delete with two children: replace the node with its <b>inorder successor</b> (leftmost of the right '
+        'subtree), then delete that successor.',
+        'Build from traversals: index the inorder with a <b>HashMap</b> or it becomes O(n\u00b2); pass the exact '
+        'subarray bounds to each side.',
+        'Morris traversal: <b>restore the thread</b> (<code>right = null</code>) after using it, or you corrupt the '
+        'tree and loop forever.',
+        'Serialize must record the <b>nulls</b> or the shape is ambiguous; deserialize by reading tokens in the '
+        'same order you wrote them.',
+    ],
     'sections': [
         ('Traversals — the four orders', 'the alphabet',
          '<p>Order = when you visit the node relative to its children. Recursive is the default; know the '
@@ -192,8 +225,23 @@ def render(guide):
         fund = ' · '.join(f'<a href="{{{{ "/p/{i}.html" | relative_url }}}}">{html.escape(PROB[i]["title"])}</a>'
                               for i in guide['fundamentals'] if i in PROB)
         out.append(f'<p class="revise-fund"><b>Fundamentals first:</b> {fund}.</p>')
+    # patterns at a glance -> jump links
+    out.append('<div class="atglance"><h2>Patterns in this guide</h2><ol>')
+    for i, (title, tag, _key, probs) in enumerate(guide['sections'], 1):
+        out.append(f'<li><a href="#pat-{i}">{html.escape(title)}</a> '
+                   f'<span class="glance-tag">{html.escape(tag)}</span> '
+                   f'<span class="glance-n">{len(probs)}</span></li>')
+    out.append('</ol></div>')
+    if guide.get('tips'):
+        out.append('<div class="tipbox"><h2>Tips</h2><ul>')
+        out += [f'<li>{t}</li>' for t in guide['tips']]
+        out.append('</ul></div>')
+    if guide.get('pitfalls'):
+        out.append('<div class="pitbox"><h2>Common mistakes</h2><ul>')
+        out += [f'<li>{t}</li>' for t in guide['pitfalls']]
+        out.append('</ul></div>')
     for i, (title, tag, key, probs) in enumerate(guide['sections'], 1):
-        out.append('<section class="pat">')
+        out.append(f'<section class="pat" id="pat-{i}">')
         out.append(f'<h2>{i}. {html.escape(title)}<span class="pat-tag">{html.escape(tag)}</span></h2>')
         out.append(f'<div class="pat-key">{key}</div>')
         out.append('<table class="prob-table"><thead><tr><th>ID</th><th>Problem</th><th>Diff</th>'
