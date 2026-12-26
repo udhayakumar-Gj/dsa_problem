@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Generate the pattern-first revision guides under revise/ from GUIDES below.
+
+A revise guide is the quick-glance layer that sits on top of the per-problem articles: the sheet grouped by the
+TECHNIQUE you reach for, with a template and a one-line trigger per problem, each linking to its full article.
+One entry per topic here; the plan is to build every topic, then a merged index. Run after editing GUIDES:
+    python3 tools/build_revise.py
+"""
+import html, json, os, re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROB = {p['id']: p for p in json.load(open(os.path.join(ROOT, '_data', 'problems.json'), encoding='utf-8'))}
+_solved = json.load(open(os.path.join(ROOT, '_data', 'solved.json'), encoding='utf-8')) if os.path.exists(os.path.join(ROOT, '_data', 'solved.json')) else {'ids': [], 'sources': {}}
+SOLVED_ON = {}
+for _k, _s in _solved.get('sources', {}).items():
+    for _i in _s.get('ids', []):
+        SOLVED_ON.setdefault(int(_i), []).append(_s.get('label', _k))
+SOLVED = set(int(i) for i in _solved.get('ids', [])) | set(SOLVED_ON)
+
+def T(id):   # template line helper for templates written in the sections
+    return id
+
+# Each section: (title, tag, key_html, [(problem_id, cue), ...])
+# key_html may contain a <pre> template. Fundamentals ids (theory) are listed in `fundamentals`.
+TREES = {
+    'slug': 'trees',
+    'title': 'Binary Trees + BST',
+    'blurb': ('Grouped by the technique you reach for, not by difficulty. Two ideas carry almost all of it. '
+              '(1) Every tree problem is one recursion where you choose <b>what to return to the parent</b> and '
+              '<b>when you touch the node</b> (pre / in / post). (2) A BST adds two superpowers: '
+              '<b>compare and walk one side</b>, and <b>inorder is sorted</b>. Each card has the template and a '
+              'one-line trigger; click a problem for the full walkthrough.'),
+    'fundamentals': [2865, 2864, 1153, 111],
+    'sections': [
+        ('Traversals — the four orders', 'the alphabet',
+         '<p>Order = when you visit the node relative to its children. Recursive is the default; know the '
+         'iterative stack versions and the O(1)-space Morris for interviews.</p>'
+         '<pre><code>pre(n):  visit(n); pre(L); pre(R)\nin(n):   in(L);  visit(n); in(R)   // BST: gives sorted order\n'
+         'post(n): post(L); post(R); visit(n)\nlevel:   queue; pop, visit, push L then R   // BFS, one list per level</code></pre>',
+         [(134, 'BFS with a queue, one list per level'),
+          (137, 'recursive node → left → right'),
+          (2785, 'recursive left → node → right'),
+          (135, 'recursive left → right → node'),
+          (136, 'all three orders filled in a single recursion'),
+          (2872, 'iterative preorder: stack, push right then left'),
+          (2786, 'iterative inorder: go left pushing, pop + visit, go right'),
+          (2787, 'iterative postorder with one stack + last-visited pointer'),
+          (2788, 'iterative postorder with two stacks (reverse of modified preorder)'),
+          (2791, 'Morris preorder: O(1) space, thread the predecessor'),
+          (2792, 'Morris inorder: O(1) space, visit when you unthread')]),
+
+        ('Bottom-up postorder — the "height" family', 'the #1 pattern',
+         '<p>The single highest-value tree template. The function returns a value up to the parent while a global '
+         'tracks the answer. Learn it once and six problems fall out.</p>'
+         '<pre><code>int f(node):\n  if node == null: return 0\n  L = f(node.left); R = f(node.right)\n'
+         '  ans = combine(ans, L, R, node)   // update the global here\n  return 1 + max(L, R)             // hand the parent your height</code></pre>',
+         [(131, 'return 1 + max(L, R)'),
+          (130, 'diameter: ans = max(ans, L + R); return height'),
+          (127, 'balanced: if |L − R| > 1 flag false; return height'),
+          (132, 'max path sum: L=max(0,L), R=max(0,R); ans=max(ans, node+L+R); return node+max(L,R)'),
+          (185, 'children-sum: verify node.val == L + R bottom-up'),
+          (117, 'count nodes in a complete tree: equal left/right height → 2^h−1, else recurse')]),
+
+        ('Path & ancestor — carry a path, or a parent map', 'top-down / LCA',
+         '<p>Either push the node onto a path and backtrack on the way up, or build parent pointers with one BFS '
+         'and then BFS outward. LCA is the odd one: it bubbles up the first node where the two targets split.</p>'
+         '<pre><code>LCA(node, p, q):\n  if node == null or node == p or node == q: return node\n'
+         '  l = LCA(left); r = LCA(right)\n  if l and r: return node   // split point\n  return l != null ? l : r</code></pre>',
+         [(122, 'root-to-leaf: add node to path, recurse, remove on return'),
+          (118, 'LCA in a tree: the node where p and q come from different sides'),
+          (121, 'nodes at distance K: parent map (BFS), then BFS K levels from the target'),
+          (120, 'burn the tree: same parent-map BFS, count levels to the farthest node')]),
+
+        ('Compare two trees — recurse both in lockstep', 'two-pointer on trees',
+         '<p>Walk both trees at once. Both null is fine, exactly one null fails, otherwise values match and the '
+         'children match — mirrored for symmetry.</p>'
+         '<pre><code>same(a, b):  a==null && b==null -> true;  a==null || b==null -> false\n'
+         '             a.val==b.val && same(a.L,b.L) && same(a.R,b.R)\nsymmetric:   mirror(a.L,b.R) && mirror(a.R,b.L)</code></pre>',
+         [(129, 'identical: value equal and both subtrees same'),
+          (2784, 'symmetric: compare left-subtree against mirrored right-subtree'),
+          (2408, 'subtree: run same() at every node (or serialize + substring)')]),
+
+        ('Views & level-order with position', 'BFS + a coordinate',
+         '<p>Level-order BFS carrying a horizontal distance (hd) or a level index. First or last node per level, '
+         'or per hd, gives the view.</p>'
+         '<pre><code>queue of (node, hd); for top/bottom keep a map hd -> node\n'
+         'top view  = first node seen at each hd\nbottom view = last node seen at each hd</code></pre>',
+         [(2782, 'left / right view: first / last node of each level'),
+          (124, 'top view: first node seen per horizontal distance'),
+          (115, 'bottom view: last node seen per horizontal distance'),
+          (125, 'vertical order: map hd → level → nodes, output sorted'),
+          (126, 'zig-zag: level-order, flip direction each level'),
+          (116, 'boundary: left edge + leaves + reversed right edge'),
+          (119, 'max width: number nodes 2i / 2i+1, width = last − first + 1')]),
+
+        ('Build / construct', 'root then split',
+         '<p>A traversal array names the root; the inorder index tells you how many nodes go left vs right; recurse '
+         'on the two slices.</p>'
+         '<pre><code>pre[0]  = root  (preorder + inorder)\npost[last] = root  (postorder + inorder)\n'
+         'find root in inorder -> left size -> recurse both halves</code></pre>',
+         [(110, 'from preorder + inorder: pre[0] is the root'),
+          (2781, 'from postorder + inorder: post[last] is the root'),
+          (2783, 'invert / flip: swap the two children recursively')]),
+
+        ('Restructure pointers in place', 'rewire L / R',
+         '<p>Change the tree’s own pointers. Flatten rides a reverse-preorder with a prev pointer; tree-to-DLL '
+         'rides an inorder with a prev pointer.</p>'
+         '<pre><code>flatten: visit right, then left, then node; node.right = prev; node.left = null; prev = node\n'
+         'to DLL : inorder; prev.right = cur; cur.left = prev</code></pre>',
+         [(486, 'flatten to a linked list: reverse preorder + prev'),
+          (62, 'tree → doubly linked list: inorder + prev linking'),
+          (823, 'connect next-right pointers: use the next links already set one level up')]),
+
+        ('Serialize / deserialize', 'tree ↔ string',
+         '<p>Preorder with null markers encodes any tree; rebuild by consuming the stream in the same order.</p>'
+         '<pre><code>serialize:   preorder, write node.val or "#" for null\ndeserialize: read tokens in order; "#" -> null, else make node and recurse</code></pre>',
+         [(112, 'serialize + deserialize with "#" null markers and a queue')]),
+
+        ('BST — search & LCA (walk one side)', 'BST superpower #1',
+         '<p>In a BST, compare at the node and go <b>one</b> way, so everything here is O(height). LCA is the split '
+         'node: the first place the two values stop agreeing on direction.</p>'
+         '<pre><code>search: while node: t==node.val? found; t&lt;node.val? go left : go right\n'
+         'LCA   : both &lt; node -> left; both &gt; node -> right; else node is the LCA</code></pre>',
+         [(2780, 'search: compare, go left or right'),
+          (2398, 'min / max: leftmost / rightmost node'),
+          (107, 'floor & ceil: walk down, remember the best candidate'),
+          (104, 'insert: walk to the empty spot and attach'),
+          (102, 'delete: leaf / one child / two children (swap with inorder successor)'),
+          (106, 'LCA in a BST: the split node where p and q diverge'),
+          (101, 'construct from preorder: recurse with an (min, max) bound'),
+          (2391, 'construct from a sorted array: mid = root, recurse halves (balanced)')]),
+
+        ('BST — kth & validate (inorder is sorted)', 'BST superpower #2',
+         '<p>An inorder walk of a BST emits a sorted stream. Track the previous value, count to k, or run two '
+         'iterators as a two-pointer.</p>'
+         '<pre><code>validate: inorder must be strictly increasing (keep prev)\n'
+         'kth     : inorder, stop at the k-th pop   (largest = reverse inorder)</code></pre>',
+         [(105, 'kth smallest / largest: inorder and count (largest = reverse inorder)'),
+          (100, 'validate: inorder strictly increasing, or carry a (min, max) range'),
+          (2775, 'successor / predecessor: walk tracking the last turn, or inorder neighbour'),
+          (2774, 'two-sum: forward BST iterator + reverse iterator, two pointers'),
+          (97, 'recover two swapped nodes: inorder finds two dips — swap them'),
+          (96, 'BST iterator: a controlled stack, next() = next inorder value')]),
+
+        ('BST ↔ tree bridge', 'reuse the postorder template',
+         '<p>These treat the BST as a plain tree: the same bottom-up postorder shape from the height family, or two '
+         'inorders merged.</p>'
+         '<pre><code>largest BST in a tree: postorder returns {min, max, size, isBST}\n'
+         'merge two BSTs: inorder each -> merge two sorted lists -> build balanced</code></pre>',
+         [(98, 'largest BST in a tree: postorder returning {min, max, size, isBST}'),
+          (2772, 'merge two BSTs: two inorders → merge → build balanced')]),
+    ],
+}
+
+GUIDES = [TREES]
+
+
+def badge(p):
+    d = p['difficulty']
+    return f'<span class="badge badge-{d.lower()}">{d}</span>'
+
+
+def tick(pid):
+    if pid not in SOLVED:
+        return '<td class="done-cell"></td>'
+    title = html.escape('Solved on ' + ', '.join(SOLVED_ON.get(pid, ['your judges'])))
+    return f'<td class="done-cell" title="{title}">✓</td>'
+
+
+def problem_row(pid, cue):
+    p = PROB.get(pid)
+    if not p:
+        return f'<tr><td>{pid}</td><td colspan="4"><em>missing id {pid}</em></td></tr>'
+    link = f'{{{{ "/p/{pid}.html" | relative_url }}}}'
+    title = html.escape(p['title'])
+    return (f'<tr{" class=done" if pid in SOLVED else ""}><td>{pid}</td>'
+            f'<td><a href="{link}">{title}</a></td><td>{badge(p)}</td>{tick(pid)}'
+            f'<td class="cue">{html.escape(cue)}</td></tr>')
+
+
+def render(guide):
+    done = sum(1 for s in guide['sections'] for pid, _ in s[3] if pid in SOLVED)
+    total = sum(len(s[3]) for s in guide['sections'])
+    out = ['---', f'title: "Revise: {guide["title"]}"', 'description: "Pattern-first revision guide for '
+           + guide['title'] + ' from Striver\'s A2Z / SDE / Blind-75 sheets."', '---',
+           f'<p class="crumbs"><a href="{{{{ \'/\' | relative_url }}}}">Topics</a> › '
+           f'<a href="{{{{ \'/revise/\' | relative_url }}}}">Revise</a> › <span>{html.escape(guide["title"])}</span></p>',
+           f'<h1>Revise — {html.escape(guide["title"])}</h1>',
+           f'<p class="revise-blurb">{guide["blurb"]}</p>',
+           f'<p class="revise-stat">{total} problems across {len(guide["sections"])} patterns · {done} solved.</p>']
+    if guide.get('fundamentals'):
+        fund = ' · '.join(f'<a href="{{{{ "/p/{i}.html" | relative_url }}}}">{html.escape(PROB[i]["title"])}</a>'
+                              for i in guide['fundamentals'] if i in PROB)
+        out.append(f'<p class="revise-fund"><b>Fundamentals first:</b> {fund}.</p>')
+    for i, (title, tag, key, probs) in enumerate(guide['sections'], 1):
+        out.append('<section class="pat">')
+        out.append(f'<h2>{i}. {html.escape(title)}<span class="pat-tag">{html.escape(tag)}</span></h2>')
+        out.append(f'<div class="pat-key">{key}</div>')
+        out.append('<table class="prob-table"><thead><tr><th>ID</th><th>Problem</th><th>Diff</th>'
+                   '<th title="Solved">✓</th><th>How to recognise / the move</th></tr></thead><tbody>')
+        out += [problem_row(pid, cue) for pid, cue in probs]
+        out.append('</tbody></table></section>')
+    return '\n'.join(out) + '\n'
+
+
+def render_index():
+    out = ['---', 'title: "Revise"', 'permalink: /revise/', '---',
+           '<h1>Revision guides</h1>',
+           '<p>Each guide groups a topic’s problems by the technique you reach for, with a template and a '
+           'one-line trigger per problem. Built for a fast pass the night before an interview.</p>',
+           '<ul class="revise-list">']
+    for g in GUIDES:
+        total = sum(len(s[3]) for s in g['sections'])
+        done = sum(1 for s in g['sections'] for pid, _ in s[3] if pid in SOLVED)
+        out.append(f'<li><a href="{{{{ "/revise/{g["slug"]}.html" | relative_url }}}}">{html.escape(g["title"])}</a>'
+                   f'<span class="count">{len(g["sections"])} patterns · {total} problems · {done} solved</span></li>')
+    out += ['</ul>']
+    return '\n'.join(out) + '\n'
+
+
+def main():
+    os.makedirs(os.path.join(ROOT, 'revise'), exist_ok=True)
+    unknown = [pid for g in GUIDES for s in g['sections'] for pid, _ in s[3] if pid not in PROB]
+    if unknown:
+        print('WARNING unknown ids:', unknown)
+    for g in GUIDES:
+        open(os.path.join(ROOT, 'revise', f'{g["slug"]}.md'), 'w', encoding='utf-8').write(render(g))
+    open(os.path.join(ROOT, 'revise', 'index.md'), 'w', encoding='utf-8').write(render_index())
+    print(f'revise: {len(GUIDES)} guide(s),', ', '.join(f'{g["slug"]} ({sum(len(s[3]) for s in g["sections"])} problems)' for g in GUIDES))
+
+
+if __name__ == '__main__':
+    main()

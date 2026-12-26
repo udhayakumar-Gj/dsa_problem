@@ -95,6 +95,25 @@ blockquote{margin:1em 0;padding:.5em 1em;border-left:4px solid var(--accent);bac
 .prob-table tr.done td:nth-child(2) a:hover{text-decoration:line-through underline}
 .topic-list .done-count{color:var(--ok);font-weight:600}
 .nav-random.busy{opacity:.5}
+/* revision guides */
+.revise-blurb{font-size:.95rem}
+.revise-stat{color:var(--muted);font-size:.9rem;margin:.2em 0 .4em}
+.revise-fund{font-size:.88rem;color:var(--muted);margin:.2em 0 1.6em}
+.revise-list{list-style:none;padding:0;margin:1.2em 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.revise-list li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.revise-list .count{display:block;color:var(--muted);font-size:.85rem;margin-top:2px}
+.pat{margin:1.8em 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pat>h2{margin:0;padding:11px 16px;font-size:1.12rem;background:var(--card);border:0;border-bottom:1px solid var(--line)}
+.pat-tag{float:right;font-size:.72rem;font-weight:600;color:var(--btn-bg);text-transform:uppercase;letter-spacing:.03em;padding-top:.25em}
+.pat-key{padding:12px 16px;font-size:.92rem;border-bottom:1px solid var(--line)}
+.pat-key p{margin:0 0 .4em}
+.pat-key pre{margin:.5em 0 0;font-size:.82rem}
+.pat table.prob-table{margin:0;border:0}
+.pat .prob-table th,.pat .prob-table td{border-left:0;border-right:0}
+.pat .prob-table tr td:first-child,.pat .prob-table tr th:first-child{padding-left:16px}
+.pat .prob-table td.cue{white-space:normal;color:var(--fg);font-size:.9rem;min-width:220px}
+.pat .prob-table td.done-cell{color:var(--ok);font-weight:700}
+.pat .done td:nth-child(2) a{color:var(--muted)}
 /* difficulty filter chips */
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:.5em 0 .2em}
 .chip{font:inherit;font-size:.85rem;line-height:1.4;padding:3px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);cursor:pointer}
