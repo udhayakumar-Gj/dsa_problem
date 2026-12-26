@@ -10,4 +10,5 @@ permalink: /revise/
 <li><a href="{{ "/revise/arrays.html" | relative_url }}">Arrays</a><span class="count">11 patterns · 43 problems · 31 solved</span></li>
 <li><a href="{{ "/revise/stacks.html" | relative_url }}">Stacks and Queues</a><span class="count">8 patterns · 33 problems · 22 solved</span></li>
 <li><a href="{{ "/revise/backtracking.html" | relative_url }}">Recursion + Backtracking</a><span class="count">6 patterns · 28 problems · 20 solved</span></li>
+<li><a href="{{ "/revise/dp.html" | relative_url }}">Dynamic Programming</a><span class="count">8 patterns · 59 problems · 37 solved</span></li>
 </ul>

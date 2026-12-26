@@ -322,6 +322,185 @@ GRAPHS = {
     ],
 }
 
+DP = {
+    'slug': 'dp',
+    'title': 'Dynamic Programming',
+    'blurb': ('Grouped by the technique you reach for, following the DP track of your revise doc \u2014 not by '
+              'difficulty. One method covers almost everything: (1) define the <b>state</b> (the few indices that '
+              'pin down a subproblem), (2) write the <b>recurrence</b> as <b>pick / not-pick</b> (or the natural '
+              'transition for grids and intervals), (3) <b>memoize</b> top-down on that state, then (4) optionally '
+              '<b>tabulate</b> bottom-up and <b>space-optimise</b> to a row or two. Every card gives the state, the '
+              'recurrence template and a one-line trigger; click a problem for the full walkthrough.'),
+    'fundamentals': [1195],
+    'tips': [
+        'Write the <b>state</b> first: the smallest set of indices that fully describes a subproblem. \u201cWhat do '
+        'I still need to decide, and what have I used up?\u201d \u2014 those become your parameters.',
+        'Default to <b>pick / not-pick</b>. Most 1D, subsequence and knapsack problems are exactly: skip this item, '
+        'or take it and move the index / shrink the target.',
+        'Start <b>top-down</b> (recursion + memo): write the brute-force recursion, then cache on the state. Convert '
+        'to <b>tabulation</b> only if you need it, and <b>space-optimise</b> last \u2014 correctness before cleverness.',
+        '0/1 vs <b>unbounded</b>: if an item can be reused, the \u201cpick\u201d branch <b>stays at the same '
+        'index</b> (<code>f(i, t\u2212a[i])</code>); 0/1 moves to <code>i\u22121</code>.',
+        'Can\u2019t fix one split? It\u2019s a <b>partition DP</b>: loop every <code>k</code> in the interval and '
+        'recurse on both sides. Burst balloons / MCM / stick cutting all share this shape.',
+        'For counting problems <b>sum</b> the branches; for optimisation take <b>max / min</b>; for feasibility '
+        '<b>OR</b> them \u2014 same recurrence, different combine.',
+    ],
+    'pitfalls': [
+        'Memo array not initialised to a clear \u201cunfilled\u201d sentinel (e.g. <code>-1</code>) \u2014 then a '
+        'real answer of 0 looks uncomputed and you recompute (or loop) forever.',
+        'Base cases wrong or missing: handle <code>t==0</code> (often success) <b>separately</b> from '
+        '<code>i&lt;0</code> (often failure). Draw the smallest input and check it by hand.',
+        '0/1 knapsack family: the \u201cpick\u201d branch must go to <code>i\u22121</code>. Writing <code>f(i, '
+        't\u2212a[i])</code> silently turns it into the <b>unbounded</b> version.',
+        'String DP index offset: with a 1-based table, index 0 is the <b>empty prefix</b>, so compare '
+        '<code>s1[i\u22121]</code> vs <code>s2[j\u22121]</code>, not <code>s1[i]</code>. Off-by-one here is the '
+        'classic bug.',
+        'Space-optimising a 0/1 knapsack in a 1D array: iterate the capacity <b>high \u2192 low</b>, or you reuse an '
+        'item within the same row and get the unbounded answer.',
+        'Circular problems (House Robber II and friends): don\u2019t DP the ring directly \u2014 run the linear DP '
+        'twice (drop the first element, then drop the last) and take the max.',
+        'Burst balloons / MCM: fix the right thing. For balloons <code>k</code> is the <b>last</b> balloon burst in '
+        'the range, so its multiplied neighbours are the two range ends \u2014 not the first burst.',
+        'No overlapping subproblems means DP buys nothing \u2014 it is greedy or plain recursion. Confirm the state '
+        'actually recurs before you reach for a table.',
+    ],
+    'sections': [
+        ('1D linear \u2014 the one-index line', 'the #1 starter',
+         '<p>State is a single index <code>i</code>; the answer at <code>i</code> is built from a constant number of '
+         'earlier answers. Write it as pick / not-pick (or \u201cthis step / that step\u201d), memoize on '
+         '<code>i</code>, then roll the array down to two variables.</p>'
+         '<pre><code>f(i): i==0 -&gt; base; i&lt;0 -&gt; 0\n'
+         '      f(i) = combine(f(i-1), f(i-2), ...)   // e.g. f(i-1)+f(i-2), or max(f(i-1), a[i]+f(i-2))\n'
+         'tabulate: dp[0]=base; for i: dp[i]=combine(dp[i-1], dp[i-2])\n'
+         'space:    keep only prev, prev2</code></pre>',
+         [(287, 'ways(i) = ways(i-1) + ways(i-2) \u2014 Fibonacci shape'),
+          (288, 'frog: f(i) = min(f(i-1)+|h[i]-h[i-1]|, f(i-2)+|h[i]-h[i-2]|)'),
+          (289, 'same, but loop the last K jumps and take the min'),
+          (291, 'House Robber I: pick a[i]+f(i-2) vs not-pick f(i-1)'),
+          (290, 'House Robber II (circular): run 0..n-2 and 1..n-1, take the max'),
+          (2397, 'decode ways: (s[i]\u22600)\u00b7ways(i-1) + (valid 2-digit)\u00b7ways(i-2)'),
+          (691, 'job scheduling: sort by end; pick (profit + best job ending \u2264 start via binary search) vs skip')]),
+
+        ('2D / grids \u2014 move through a matrix', 'state = (row, col)',
+         '<p>State is the cell <code>(r, c)</code> plus any extra (a last-column, or a second walker). You arrive '
+         'from a fixed set of neighbours; take the best, or sum the counts. Recurse from the destination back to the '
+         'start, memoize on the coordinates, then keep one or two rows.</p>'
+         '<pre><code>f(r,c): off grid -&gt; 0 (or -INF for \u201cimpossible\u201d); start cell -&gt; base\n'
+         '        f(r,c) = best over incoming moves of ( grid[r][c] + f(prev cell) )\n'
+         'count paths: f = f(up) + f(left);  obstacle cell -&gt; 0\n'
+         'space: keep only the previous row</code></pre>',
+         [(292, 'f(day, last) = best over tasks \u2260 last of points + f(day-1, task)'),
+          (2795, 'count: f(r,c) = f(r-1,c) + f(r,c-1); start corner = 1'),
+          (300, 'same count, but an obstacle cell contributes 0'),
+          (2797, 'min path sum: f(r,c) = grid[r][c] + min(f(r-1,c), f(r,c-1))'),
+          (298, 'falling path: min of the 3 cells above (up-left, up, up-right)'),
+          (299, 'triangle: fixed top, f(r,c) = a[r][c] + min(f(r+1,c), f(r+1,c+1))'),
+          (769, 'cherry pickup: two walkers, state (row, col1, col2), 9 move pairs')]),
+
+        ('Subsequences / knapsack \u2014 pick or not-pick', 'the master pattern',
+         '<p>The pattern the whole topic rests on. State is <code>(index, target / capacity left)</code>. At each '
+         'item choose <b>pick</b> (shrink the target; stay on the item if copies are unlimited) or <b>not-pick</b>. '
+         'Memoize on <code>(i, t)</code>; tabulate as a 2D table; space-optimise to two rows.</p>'
+         '<pre><code>f(i, t): t==0 -&gt; success (1 / true);  i&lt;0 -&gt; (t==0 ? success : fail)\n'
+         '  notPick = f(i-1, t)\n'
+         '  pick    = a[i]&lt;=t ? f(i-1, t-a[i])          // 0/1: move to i-1\n'
+         '                      : (unbounded) f(i, t-a[i])  // stay at i\n'
+         '  f = combine(pick, notPick)      // max / min / sum / OR</code></pre>',
+         [(2804, 'subset sum = target: reach t==0 by pick/not-pick \u2192 true'),
+          (321, 'partition equal subset: subset sum with target = total/2 (odd total \u2192 false)'),
+          (318, 'count subsets with sum K: same recurrence, SUM the branches'),
+          (317, 'count partitions with difference D: count subsets with sum (total+D)/2'),
+          (320, 'min abs-diff partition: all reachable sums \u2264 total/2, minimise |total\u22122s|'),
+          (324, 'target sum: +/\u2212 signs = count partitions with a given difference'),
+          (315, '0/1 knapsack: pick (val + f(i-1, w-wt[i])) vs not-pick, maximise'),
+          (2802, 'min coins: unbounded, pick stays at i; minimise count, base reach 0'),
+          (2801, 'coin change II: unbounded, COUNT the ways to make the amount'),
+          (325, 'unbounded knapsack: infinite copies \u2192 pick keeps index i'),
+          (2803, 'rod cutting: unbounded knapsack, length = weight, price = value')]),
+
+        ('DP on strings \u2014 two indices (i, j)', 'match \u2192 diagonal',
+         '<p>State is two indices, one per string. If the characters match, consume both and add to the '
+         '<b>diagonal</b>; otherwise branch and take the best. Memoize on <code>(i, j)</code>; tabulate with a +1 '
+         'offset so index 0 is the empty prefix; walk the filled table to rebuild the actual string.</p>'
+         '<pre><code>f(i, j): i==0 or j==0 -&gt; base (0, or j / i for edit distance)\n'
+         '  s1[i]==s2[j] -&gt; 1 + f(i-1, j-1)                 // match: take the diagonal\n'
+         '  else         -&gt; best( f(i-1, j), f(i, j-1) [, f(i-1, j-1)] )\n'
+         'substring: reset to 0 on mismatch, track the max cell</code></pre>',
+         [(308, 'LCS: match \u2192 1+f(i-1,j-1); else max(f(i-1,j), f(i,j-1))'),
+          (2799, 'print LCS: walk the filled table backwards from (n, m)'),
+          (309, 'longest common substring: match \u2192 1+diagonal, mismatch \u2192 0; track max'),
+          (310, 'longest palindromic subsequence = LCS of s and reverse(s)'),
+          (2800, 'min insertions to make palindrome = n \u2212 longest palindromic subseq'),
+          (311, 'convert A\u2192B: (n\u2212lcs) deletions + (m\u2212lcs) insertions'),
+          (313, 'shortest common supersequence: length n+m\u2212lcs; rebuild via the table'),
+          (306, 'distinct subsequences: match \u2192 f(i-1,j-1)+f(i-1,j); else f(i-1,j)'),
+          (307, 'edit distance: match \u2192 diagonal; else 1 + min(insert, delete, replace)'),
+          (314, "wildcard: '?' = any one char; '*' = empty f(i-1,j) or one more f(i,j-1)")]),
+
+        ('DP on stocks \u2014 a small state machine', 'state = holding?',
+         '<p>Read it as a state machine over the days: the state is <code>(day, holding a share?, transactions '
+         'left)</code> and each day you rest or flip by buying / selling. Memoize on those few dimensions; the whole '
+         'family is one template with extra flags.</p>'
+         '<pre><code>f(i, holding[, cap]): i==n -&gt; 0\n'
+         '  holding: max( sell: price[i] + f(i+1, 0[, cap-1]),  rest: f(i+1, 1[, cap]) )\n'
+         '  else   : max( buy:  -price[i] + f(i+1, 1[, cap]),   rest: f(i+1, 0[, cap]) )\n'
+         'cooldown: after a sell jump to i+2;   fee: subtract it once per transaction</code></pre>',
+         [(301, 'one transaction: track min price so far, best (price \u2212 min)'),
+          (302, 'unlimited: buy/sell state, pocket every upward step'),
+          (303, 'at most 2: add a transaction cap to the state'),
+          (304, 'at most K: same template, cap runs 0..K'),
+          (56, 'with cooldown: after selling, skip a day (jump to i+2)'),
+          (305, 'with fee: unlimited, subtract the fee once per transaction')]),
+
+        ('DP on LIS \u2014 longest increasing subsequence', 'carry the prev index',
+         '<p>A subsequence that must strictly increase. The DP form carries the previously picked index: take '
+         '<code>a[i]</code> only if it beats <code>a[prev]</code>. The O(n log n) form keeps a <code>tails</code> '
+         'array and binary-searches. <code>dp[i]</code> = longest ending at <code>i</code> is what the variants '
+         'extend.</p>'
+         '<pre><code>f(i, prev): i==n -&gt; 0\n'
+         '  notPick = f(i+1, prev)\n'
+         '  pick    = (prev&lt;0 || a[i]&gt;a[prev]) ? 1 + f(i+1, i) : 0\n'
+         '  f = max(pick, notPick)\n'
+         'patience: for x, replace first tail &gt;= x (else append); len(tails) = LIS</code></pre>',
+         [(2851, 'LIS: dp[i]=1+max(dp[j]) for j&lt;i, a[j]&lt;a[i]; or patience O(n log n)'),
+          (851, 'print LIS: keep parent[] while filling dp, walk it back'),
+          (603, 'largest divisible subset: sort, LIS where a[i] % a[j] == 0'),
+          (640, 'longest string chain: sort by length, predecessor = drop one char'),
+          (633, 'longest bitonic: LIS from left + LIS from right, combine at each i'),
+          (780, 'number of LIS: carry length dp[i] AND a count cnt[i]'),
+          (698, 'max-sum increasing subseq: maximise the sum, not the length')]),
+
+        ('Partition / MCM \u2014 try every split', 'loop k in (i, j)',
+         '<p>You cannot fix one split up front, so try <b>every</b> partition point and let recursion solve the '
+         'pieces. State is an interval <code>(i, j)</code>; loop <code>k</code> across it and combine '
+         '<code>[i, k]</code> with <code>[k+1, j]</code> plus the cost of joining. Memoize on <code>(i, j)</code>.</p>'
+         '<pre><code>f(i, j): i &gt;= j -&gt; base (0)\n'
+         '  best = INF / -INF\n'
+         '  for k in i..j:\n'
+         '      best = opt(best, f(i, k) + f(k+1, j) + costOfSplittingAt(k))\n'
+         '  return best</code></pre>',
+         [(327, 'MCM (memoized): f(i,j)=min over k of f(i,k)+f(k+1,j)+p[i-1]\u00b7p[k]\u00b7p[j]'),
+          (2806, 'MCM bottom-up: same recurrence tabulated, i high\u2192low, j low\u2192high'),
+          (328, 'cut the stick: pad cuts with 0 and n; piece cost = its length; try every cut'),
+          (326, 'burst balloons: k = LAST balloon burst in (i,j), gain a[i-1]\u00b7a[k]\u00b7a[j+1]'),
+          (276, 'boolean parenthesization: split at each operator, combine true/false counts'),
+          (329, 'palindrome partition II: min cuts, f(i)=min 1+f(j+1) if s[i..j] palindrome'),
+          (2854, 'same palindrome min-cuts, written as a front partition over (i, j)'),
+          (810, 'partition for max sum: try last group length 1..k, fill with max\u00d7len'),
+          (1004, 'super egg drop: try floor k, worst of break f(e-1,k-1) / survive f(e,n-k)')]),
+
+        ('DP on squares & rectangles', 'best shape ending here',
+         '<p>DP straight on the matrix, where the state at <code>(i, j)</code> is the best square (or histogram) that '
+         '<b>ends</b> there. A <code>1</code> cell extends the smallest of its three neighbours; rectangles reduce '
+         'to \u201clargest rectangle in a histogram\u201d run once per row.</p>'
+         '<pre><code>squares: m[i][j]==1 ? dp[i][j] = 1 + min(up, left, up-left) : 0;  answer = sum of all dp\n'
+         'rectangle: build a heights[] histogram per row, run max-histogram-area each row</code></pre>',
+         [(2395, 'count square submatrices: dp[i][j]=1+min(up,left,diag); sum every cell'),
+          (2860, 'maximal rectangle of 1s: per-row histogram \u2192 largest rectangle in histogram')]),
+    ],
+}
+
 BACKTRACKING = {
     'slug': 'backtracking',
     'title': 'Recursion + Backtracking',
@@ -744,7 +923,7 @@ STACKS = {
     ],
 }
 
-GUIDES = [TREES, GRAPHS, ARRAYS, STACKS, BACKTRACKING]
+GUIDES = [TREES, GRAPHS, ARRAYS, STACKS, BACKTRACKING, DP]
 
 
 def badge(p):
