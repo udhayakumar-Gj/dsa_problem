@@ -185,7 +185,144 @@ TREES = {
     ],
 }
 
-GUIDES = [TREES]
+GRAPHS = {
+    'slug': 'graphs',
+    'title': 'Graphs',
+    'blurb': ('Grouped by the technique, following the graph section of your revise doc. Almost everything is '
+              '<b>BFS or DFS over an adjacency list with a visited set</b>; the rest is choosing the right '
+              'specialised algorithm. Pick the shortest-path algorithm by the <b>weights</b>, reach for <b>DSU</b> '
+              'when you keep merging groups, and <b>topological sort</b> when a DAG has ordering or dependencies.'),
+    'fundamentals': [1222, 2828, 1221],
+    'tips': [
+        'Build the <b>adjacency list</b> first (node \u2192 neighbours). Most problems are just a traversal on it.',
+        'Always carry a <code>visited[]</code>. In BFS mark a node visited when you <b>enqueue</b> it, not when you '
+        'pop it, or it gets queued many times.',
+        '<b>BFS</b> for fewest edges / unit weights / multi-source; <b>DFS</b> for components, cycles, topo sort, '
+        'and \u201cexplore fully\u201d.',
+        'A <b>grid is a graph</b>: a cell\u2019s neighbours are its 4 (or 8) sides \u2014 reuse the same BFS/DFS.',
+        'Pick the shortest-path algo by the weights: unit \u2192 <b>BFS</b>; non-negative \u2192 <b>Dijkstra</b>; '
+        'negatives or \u201cat most K stops\u201d \u2192 <b>Bellman-Ford</b>; all pairs \u2192 <b>Floyd-Warshall</b>; '
+        'DAG \u2192 <b>topo + relax</b>.',
+        'Keep merging things and asking \u201csame group?\u201d \u2192 <b>DSU</b>. Ordering/dependencies on a DAG '
+        '\u2192 <b>topological sort</b>.',
+    ],
+    'pitfalls': [
+        'No <code>visited[]</code> \u2192 infinite loop on an undirected graph, or endless re-processing.',
+        'Undirected cycle: skip the <b>parent</b>, not every visited node \u2014 the edge back to the parent is not '
+        'a cycle.',
+        'Directed cycle: a plain <code>visited[]</code> is <b>not</b> enough. You need a separate recursion-stack '
+        'flag (<code>pathVisited</code>); a node seen in an earlier DFS path is fine.',
+        'Dijkstra with <b>negative</b> weights is wrong \u2014 it can finalise a node too early. Use Bellman-Ford.',
+        'Dijkstra: when you pop a node, <b>skip it if its distance is stale</b> (<code>d &gt; dist[u]</code>) rather '
+        'than keeping a visited[], or you process stale duplicates.',
+        'Multi-source BFS: push <b>all</b> sources into the queue before you start, don\'t BFS them one at a time.',
+        'Topo sort only exists for a <b>DAG</b>: if Kahn\u2019s processes fewer than V nodes, there is a cycle.',
+        'Grid: check row/col bounds <b>before</b> recursing, and mind 4 vs 8 directions \u2014 islands are 4-directional.',
+        'DSU without <b>both</b> path compression and union by rank/size degrades to O(n) per operation.',
+    ],
+    'sections': [
+        ('Represent & traverse (BFS / DFS)', 'the alphabet',
+         '<p>Store the graph as an adjacency list, then walk it. BFS = queue (shortest in edges); DFS = recursion '
+         'or stack (go deep).</p>'
+         '<pre><code>BFS: q=[src]; visited[src]=1; while q: u=q.pop(0); for v in adj[u]: if !visited[v]: visited[v]=1; q.add(v)\n'
+         'DFS(u): visited[u]=1; for v in adj[u]: if !visited[v]: DFS(v)</code></pre>',
+         [(2870, 'build the adjacency list from the edge list'),
+          (529, 'BFS order: queue, mark visited on enqueue'),
+          (2831, 'DFS order: recurse into each unvisited neighbour'),
+          (188, 'clone graph: BFS/DFS plus a map old \u2192 new node')]),
+
+        ('Grid / graph components (flood fill family)', 'count the blobs',
+         '<p>Every unvisited cell or node starts a new DFS/BFS that floods its whole region. Count regions, or recolour '
+         'them. Border-first variants flip whatever the border cannot reach.</p>',
+         [(535, 'provinces: DFS from each unvisited node, count components'),
+          (528, 'connected components: count components in an edge list'),
+          (531, 'flood fill: recolour the 4-connected region'),
+          (2833, 'number of islands: count 4-connected \u201c1\u201d regions'),
+          (534, 'distinct islands: normalise each shape, count unique'),
+          (537, 'surrounded regions: DFS from border O\u2019s, flip the rest'),
+          (533, 'number of enclaves: flood from border land, count what is left'),
+          (512, 'making a large island: size each island, try flipping each 0')]),
+
+        ('Unit-weight / multi-source BFS', 'BFS = shortest steps',
+         '<p>When every edge costs 1, plain BFS gives the shortest distance. Push <b>all</b> sources at once for '
+         'multi-source problems; the level number is the answer.</p>',
+         [(536, 'rotten oranges: multi-source BFS, count levels'),
+          (530, 'nearest 1 (01-matrix): multi-source BFS from every 1'),
+          (508, 'shortest path, unit weights: plain BFS distance'),
+          (527, 'shortest path in a binary maze: BFS, stop at the target'),
+          (509, 'word ladder I: BFS over words differing by one letter'),
+          (510, 'word ladder II: BFS with parent links, rebuild all paths'),
+          (2403, 'pacific atlantic: BFS/DFS from each ocean border, intersect')]),
+
+        ('Cycle detection', 'back-edge found',
+         '<p>Undirected: a visited neighbour that is not your parent is a cycle. Directed: a node still on the current '
+         'DFS recursion stack is a cycle.</p>'
+         '<pre><code>undirected: visit(u,parent); if visited[v] && v!=parent -> cycle\n'
+         'directed:   pathVisited[u]=1; if pathVisited[v] -> cycle; pathVisited[u]=0 on exit</code></pre>',
+         [(501, 'undirected: visited + parent'),
+          (500, 'directed: DFS recursion-stack flag'),
+          (506, 'eventual safe states: nodes not leading into any cycle'),
+          (495, 'graph valid tree: connected and exactly V\u22121 edges')]),
+
+        ('Topological sort (DAG order)', 'order a DAG',
+         '<p>Only for DAGs. Kahn: repeatedly take indegree-0 nodes (BFS). DFS: push a node on exit, reverse the stack. '
+         'A leftover node means a cycle.</p>'
+         '<pre><code>Kahn: queue all indegree==0; pop u -> order; for v in adj[u]: if --indeg[v]==0: queue v</code></pre>',
+         [(502, 'Kahn\u2019s algorithm: indegree-0 queue (BFS)'),
+          (2821, 'topo via DFS: push on exit, reverse'),
+          (504, 'course schedule I: an order exists iff no cycle'),
+          (505, 'course schedule II: return the topo order'),
+          (503, 'alien dictionary: derive edges from adjacent words, then topo')]),
+
+        ('Bipartite / 2-colouring', 'two colours',
+         '<p>Colour with two colours by BFS/DFS; a neighbour that already has your colour means it is not bipartite '
+         '(there is an odd cycle).</p>',
+         [(2813, 'two-colour via BFS/DFS, conflict \u2192 not bipartite')]),
+
+        ('Weighted shortest path', 'pick by the weights',
+         '<p>Unit weights use BFS (above). Otherwise: Dijkstra for non-negative, Bellman-Ford for negatives or a stop '
+         'limit, Floyd-Warshall for all pairs, topo-relax for a DAG.</p>'
+         '<pre><code>Dijkstra: PQ by dist; pop u (skip if d&gt;dist[u]); relax dist[v]=min(dist[v], d+w)\n'
+         'Bellman-Ford: relax every edge V-1 times; a V-th improvement = negative cycle</code></pre>',
+         [(507, 'shortest path in a DAG: topo order, then relax'),
+          (2827, 'Dijkstra: PQ by distance, non-negative weights'),
+          (525, 'path with minimum effort: Dijkstra minimising the max edge'),
+          (764, 'network delay time: Dijkstra, take the farthest'),
+          (524, 'number of ways to arrive: Dijkstra carrying a path count'),
+          (523, 'minimum multiplications: BFS/Dijkstra over number states'),
+          (519, 'cheapest flights within K stops: Bellman-Ford capped at K+1'),
+          (2826, 'Bellman-Ford: relax V\u22121 times; detect negative cycle'),
+          (522, 'Floyd-Warshall: all pairs, relax through every k'),
+          (521, 'city with fewest neighbours: Floyd-Warshall then count')]),
+
+        ('Minimum spanning tree', 'cheapest connecting tree',
+         '<p>Connect all nodes with V\u22121 edges of minimum total weight. Prim grows from a node with a PQ; Kruskal '
+         'sorts edges and unions endpoints with DSU, skipping cycles.</p>',
+         [(2825, 'Prim\u2019s: grow the tree with a PQ of boundary edges'),
+          (2823, 'Kruskal\u2019s: sort edges, union endpoints, skip cycles'),
+          (517, 'MST weight: run Prim or Kruskal, sum the chosen edges')]),
+
+        ('Disjoint Set Union (union-find)', 'same group?',
+         '<p>find with path compression + union by rank/size gives near-O(1) \u201care these in the same component?\u201d. '
+         'Reach for it whenever you keep merging things.</p>'
+         '<pre><code>find(x): if p[x]!=x: p[x]=find(p[x]); return p[x]\nunion(a,b): attach smaller root under larger</code></pre>',
+         [(516, 'DSU: find (path compression) + union (rank/size)'),
+          (515, 'network connected: (components \u2212 1) spare cables needed'),
+          (511, 'accounts merge: union accounts sharing an email'),
+          (513, 'most stones removed: a component collapses to one stone'),
+          (514, 'number of islands II: union each added cell, track count'),
+          (1006, 'swim in rising water: union cells by rising time (or Dijkstra)')]),
+
+        ('Advanced (Tarjan / Kosaraju)', 'low-link & SCC',
+         '<p>Discovery/low times (Tarjan) find bridges and articulation points; two DFS passes on the transpose '
+         '(Kosaraju) find strongly connected components.</p>',
+         [(496, 'articulation points: Tarjan, removal disconnects the graph'),
+          (497, 'bridges: Tarjan, an edge with low[v] > disc[u]'),
+          (498, 'Kosaraju\u2019s SCC: order by finish time, DFS the transpose')]),
+    ],
+}
+
+GUIDES = [TREES, GRAPHS]
 
 
 def badge(p):
