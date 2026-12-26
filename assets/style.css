@@ -124,6 +124,8 @@ blockquote{margin:1em 0;padding:.5em 1em;border-left:4px solid var(--accent);bac
 .pat .prob-table tr td:first-child,.pat .prob-table tr th:first-child{padding-left:16px}
 .pat .prob-table td.cue{white-space:normal;color:var(--fg);font-size:.9rem;min-width:220px}
 .pat .prob-table td.done-cell{color:var(--ok);font-weight:700}
+.pat .prob-table tr.ext td:first-child{color:var(--muted)}
+.ext-tag{color:var(--muted);font-size:.8em}
 .pat .done td:nth-child(2) a{color:var(--muted)}
 /* difficulty filter chips */
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:.5em 0 .2em}

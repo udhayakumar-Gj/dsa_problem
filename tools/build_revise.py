@@ -873,7 +873,9 @@ STACKS = {
          '<pre><code>balanced: open? push; close? empty or top≠match → false; end: stack must be empty\n'
          'minStack: push (x, min(x, curMin)); getMin = top.min</code></pre>',
          [(966, 'push openers, each closer matches the top; empty at the end = valid'),
-          (958, 'store (value, min-so-far) per entry; push / pop / top / getMin all O(1)')]),
+          (958, 'store (value, min-so-far) per entry; push / pop / top / getMin all O(1)'),
+          {'title': 'Longest Valid Parentheses', 'site': 'LeetCode', 'link': 'https://leetcode.com/problems/longest-valid-parentheses/',
+           'cue': 'stack of indices; keep a base index of the last unmatched ")"'}]),
 
         ('Expression conversion (infix ↔ prefix ↔ postfix)', 'operator stack',
          '<p>One shunting-yard engine covers all six. Operands go straight to output; operators wait on a stack by '
@@ -899,6 +901,10 @@ STACKS = {
          [(968, 'next greater I: monotonic stack, map each value → its NGE'),
           (969, 'next greater II (circular): iterate 2n with i%n over a decreasing stack'),
           (768, 'next smaller: same loop, pop while top ≥ current'),
+          {'title': 'Previous Greater Element', 'site': 'GFG', 'link': 'https://www.geeksforgeeks.org/problems/previous-greater-element/1',
+           'cue': 'scan left→right; nearest greater to the left'},
+          {'title': 'Previous Smaller Element', 'site': 'GFG', 'link': 'https://www.geeksforgeeks.org/problems/previous-smaller-element/1',
+           'cue': 'scan left→right; nearest smaller to the left'},
           (285, 'count of greater elements to the right: monotonic stack / BIT'),
           (964, 'stock span: previous-greater index, span = i − that index'),
           (970, 'remove K digits: monotonic-increasing greedy, pop while top > digit and k > 0')]),
@@ -956,6 +962,24 @@ def tick(pid):
     return f'<td class="done-cell" title="{title}">✓</td>'
 
 
+def entry_id(e):
+    """A section entry is either a repo (id, cue) tuple or an external {title, link, site, cue} dict."""
+    return e[0] if isinstance(e, tuple) else None
+
+
+def ext_row(e):
+    """A problem that is in the user's revise doc but NOT in the sheet: linked to its judge, no article, no tick."""
+    site = html.escape(e.get('site', 'external'))
+    return (f'<tr class="ext"><td>—</td>'
+            f'<td><a href="{html.escape(e["link"])}" target="_blank" rel="noopener">{html.escape(e["title"])} ↗</a></td>'
+            f'<td></td><td class="done-cell"></td>'
+            f'<td class="cue">{html.escape(e["cue"])} <span class="ext-tag">({site}, not in the sheet)</span></td></tr>')
+
+
+def row(e):
+    return ext_row(e) if isinstance(e, dict) else problem_row(*e)
+
+
 def problem_row(pid, cue):
     p = PROB.get(pid)
     if not p:
@@ -968,7 +992,7 @@ def problem_row(pid, cue):
 
 
 def render(guide):
-    done = sum(1 for s in guide['sections'] for pid, _ in s[3] if pid in SOLVED)
+    done = sum(1 for s in guide['sections'] for e in s[3] if entry_id(e) in SOLVED)
     total = sum(len(s[3]) for s in guide['sections'])
     out = ['---', f'title: "Revise: {guide["title"]}"', 'description: "Pattern-first revision guide for '
            + guide['title'] + ' from Striver\'s A2Z / SDE / Blind-75 sheets."', '---',
@@ -1002,7 +1026,7 @@ def render(guide):
         out.append(f'<div class="pat-key">{key}</div>')
         out.append('<table class="prob-table"><thead><tr><th>ID</th><th>Problem</th><th>Diff</th>'
                    '<th title="Solved">✓</th><th>How to recognise / the move</th></tr></thead><tbody>')
-        out += [problem_row(pid, cue) for pid, cue in probs]
+        out += [row(e) for e in probs]
         out.append('</tbody></table></section>')
     return '\n'.join(out) + '\n'
 
@@ -1015,7 +1039,7 @@ def render_index():
            '<ul class="revise-list">']
     for g in GUIDES:
         total = sum(len(s[3]) for s in g['sections'])
-        done = sum(1 for s in g['sections'] for pid, _ in s[3] if pid in SOLVED)
+        done = sum(1 for s in g['sections'] for e in s[3] if entry_id(e) in SOLVED)
         out.append(f'<li><a href="{{{{ "/revise/{g["slug"]}.html" | relative_url }}}}">{html.escape(g["title"])}</a>'
                    f'<span class="count">{len(g["sections"])} patterns · {total} problems · {done} solved</span></li>')
     out += ['</ul>']
@@ -1024,7 +1048,8 @@ def render_index():
 
 def main():
     os.makedirs(os.path.join(ROOT, 'revise'), exist_ok=True)
-    unknown = [pid for g in GUIDES for s in g['sections'] for pid, _ in s[3] if pid not in PROB]
+    unknown = [entry_id(e) for g in GUIDES for s in g['sections'] for e in s[3]
+               if entry_id(e) is not None and entry_id(e) not in PROB]
     if unknown:
         print('WARNING unknown ids:', unknown)
     for g in GUIDES:
