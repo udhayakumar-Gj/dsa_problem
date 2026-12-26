@@ -34,13 +34,22 @@ for f in os.listdir(os.path.join(ROOT, 'topics')):
     if f.endswith('.md'): os.remove(os.path.join(ROOT, 'topics', f))
 
 import html
-# Solved problems, synced from the user's takeUforward sheet by tools/sync_tuf.py (static, committed).
+# Solved problems (static, committed): tools/sync_solved.py writes _data/solved.json from the user's
+# takeUforward, LeetCode and GeeksforGeeks accounts. "ids" is the union; "sources" says who reported what.
 _solved_path = os.path.join(ROOT, '_data', 'solved.json')
 _solved_doc = json.load(open(_solved_path, encoding='utf-8')) if os.path.exists(_solved_path) else {}
-SOLVED = {int(i) for i in _solved_doc.get('ids', [])}
+_SOURCES = _solved_doc.get('sources') or (
+    {'tuf': {'label': 'takeUforward', 'ids': _solved_doc['ids']}} if _solved_doc.get('ids') else {})
+_SOLVED_ON = {}
+for _key, _src in _SOURCES.items():
+    for _i in _src.get('ids', []):
+        _SOLVED_ON.setdefault(int(_i), []).append(_src.get('label', _key))
+SOLVED = {int(i) for i in _solved_doc.get('ids', [])} | set(_SOLVED_ON)
 SYNCED = _solved_doc.get('synced') or None
 def solved(p): return p['id'] in SOLVED
-SOLVED_TITLE = f'Solved on takeUforward (synced {SYNCED})' if SYNCED else 'Solved on takeUforward'
+def solved_title(p):
+    return 'Solved on ' + ', '.join(_SOLVED_ON.get(p['id'], ['one of your judges'])) + (f' (synced {SYNCED})' if SYNCED else '')
+SOURCE_SUMMARY = ' \u00b7 '.join(f"{s.get('label', k)} {len(s.get('ids', []))}" for k, s in _SOURCES.items() if s.get('ids'))
 SHEET_LABEL = {'a2z': 'A2Z', 'sde': 'SDE', 'blind75': 'B75'}
 SHEET_WORDS = {'a2z': 'a2z', 'sde': 'sde', 'blind75': 'b75 blind 75 blind75'}
 
@@ -117,7 +126,7 @@ def row(p):
         title = f'{e(p["title"])} <small>(coming soon)</small>'
     sheets = ' '.join(SHEET_LABEL[s] for s in p['sheets'])
     if solved(p): cls = (cls[:-1] + ' done"') if cls else ' class="done"'
-    done = (f'<td class="done-cell" title="{SOLVED_TITLE}">\u2713</td>' if solved(p) else '<td class="done-cell"></td>')
+    done = (f'<td class="done-cell" title="{e(solved_title(p))}">\u2713</td>' if solved(p) else '<td class="done-cell"></td>')
     return (f'<tr{cls} data-id="{p["id"]}" data-difficulty="{p["difficulty"].lower()}" data-search="{e(search_text(p))}"><td>{p["id"]}</td><td>{title}</td>'
             f'<td><span class="badge badge-{p["difficulty"].lower()}">{p["difficulty"]}</span></td>'
             f'<td>{e(p["section"])}</td><td>{sheets}</td><td class="plink">{link_cell(article_links(p))}</td>{done}</tr>')
@@ -144,7 +153,7 @@ def difficulty_chips(ps):
 def track_table(ps):
     """Static progress line under the search box of a table page: solved count, hide-solved toggle, random pick."""
     n = sum(1 for p in ps if solved(p))
-    note = f' <span class="track-hint">Synced from takeUforward {SYNCED}.</span>' if SYNCED else ''
+    note = f' <span class="track-hint">Synced {SYNCED}.</span>' if SYNCED else ''
     party = ' \U0001F389' if ps and n == len(ps) else ''
     dis_unsolved = ' disabled title="Everything here is solved"' if ps and n == len(ps) else ' title="Open a random unsolved problem from the rows shown"'
     dis_solved = ' disabled title="Nothing solved here yet"' if n == 0 else ' title="Revise: open a random problem you have already solved, from the rows shown"'
@@ -156,15 +165,15 @@ def track_table(ps):
 
 def track_index():
     n = len([p for p in problems if solved(p)])
-    when = f' Synced from your takeUforward sheet on {SYNCED}; run <code>tools/sync_tuf.py</code> to refresh.' if SYNCED \
-        else ' Nothing synced yet: run <code>tools/sync_tuf.py</code> to pull your takeUforward progress.'
+    when = f' <span class="track-hint">From {html.escape(SOURCE_SUMMARY)}, synced {SYNCED}.</span>' if SYNCED and SOURCE_SUMMARY \
+        else ' <span class="track-hint">Nothing synced yet (tools/sync_solved.py).</span>'
     dis_solved = ' disabled' if n == 0 else ''
     return (f'<div class="track track-index"><span class="track-text">You have solved {n} of {len(problems)} problems ({_pct(n, len(problems))}%).{when}</span>'
             '<button type="button" class="shuffle nav-random" data-mode="unsolved" title="Open a random unsolved problem">\U0001F3B2 Random unsolved</button>'
             f'<button type="button" class="shuffle shuffle-solved nav-random" data-mode="solved"{dis_solved} title="Revise: open a random problem you have already solved">\U0001F501 Random solved</button>'
             f'<div class="bar"><span style="width:{_pct(n, len(problems))}%"></span></div></div>')
 
-TABLE_HEAD = '<table class="prob-table"><thead><tr><th>ID</th><th>Problem</th><th>Difficulty</th><th>Section</th><th>Sheets</th><th class="plink">Problem link</th><th title="Solved on takeUforward (tools/sync_tuf.py)">Solved</th></tr></thead><tbody>'
+TABLE_HEAD = '<table class="prob-table"><thead><tr><th>ID</th><th>Problem</th><th>Difficulty</th><th>Section</th><th>Sheets</th><th class="plink">Problem link</th><th title="Solved on takeUforward, LeetCode or GeeksforGeeks (tools/sync_solved.py)">Solved</th></tr></thead><tbody>'
 
 # index.md
 pct = round(100 * done_total / len(problems))

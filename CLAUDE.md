@@ -10,19 +10,26 @@ with Java solutions). Hosted at https://udhayakumar-gj.github.io/dsa_problem/ on
   `leetcode:` (+ `leetcode_premium: true` when LeetCode locks it), `gfg:` (`/problems/<slug>/1` practice URL),
   `practice:` + `practice_site:` for any other judge (TUF+ `takeuforward.org/practice/dsa/<slug>`, Code360).
   Preference order LeetCode → GFG → other; both are shown when both are set. 26 pure-theory rows have none ("—").
-- **Solved status is static**: `_data/solved.json` (`ids` = TUF ids, `synced` = date) is written by
-  `tools/sync_tuf.py` from the user's takeUforward prep-hub sheet and rendered by `build_site.py` (row class `done`,
-  Solved column, counts, `done` flag in `search-index.json`, "✓ Solved" pill via `site.data.solved.ids contains page.id`).
-  The user explicitly did NOT want browser-memory (localStorage) tracking; `assets/progress.js` only does 🎲 Random
-  (unsolved) / 🔁 Revise (random solved) and the hide-solved toggle.
-- **TUF sheet facts**: prep-hub pages (`takeuforward.org/prep-hub/strivers-a2z-dsa-sheet`) embed a tree whose problem
-  nodes carry the TUF `id` (== our `p/<id>.md`) and `/practice/dsa/<slug>` hrefs; login is at
-  `takeuforward.org/get-started?type=login`. When logged in, each sheet page
-  (`/prep-hub/strivers-a2z-dsa-sheet|strivers-sde-sheet|blind-75?page=sheet`) embeds `"solvedProblemIds":[...]`
-  in its server-rendered payload; `sync_tuf.py --cookie` reads that, and `--from-json` takes the output of the
-  console snippet in the script's docstring. First sync on 2026-10-20: 199 solved (A2Z 188, SDE 117, Blind 75 35,
-  overlapping), all 199 present in this repo. The user reads progress with Claude in Chrome (logged-in profile);
-  the built-in browser pane is not logged in.
+- **Solved status is static**: `_data/solved.json` (`ids` = union, `sources.{tuf,leetcode,gfg,manual}` = who reported
+  what, each with `label`, `synced`, `ids`) is written by `tools/sync_solved.py` and rendered by `build_site.py`
+  (row class `done`, Solved column with a per-judge tooltip, counts, `done` flag in `search-index.json`,
+  "✓ Solved" pill via `site.data.solved.ids contains page.id`). The user explicitly did NOT want browser-memory
+  (localStorage) tracking; `assets/progress.js` only does 🎲 Random (unsolved) / 🔁 Revise (random solved) and the
+  hide-solved toggle.
+- **Where the solved lists come from** (all verified 2026-12-26):
+  - takeUforward: logged-in `/prep-hub/<sheet>?page=sheet` pages embed `"solvedProblemIds":[...]`; ids equal
+    article ids. Sessions expire after about 30 days (page redirects to `/session-recovery`).
+  - LeetCode: `https://leetcode.com/api/problems/all/` returns `status: "ac"` per problem for the logged-in user
+    (`user_name` is empty when logged out). There is no public full list, only counts and the last 20 accepted.
+  - GeeksforGeeks: public, no login: `POST practiceapi.geeksforgeeks.org/api/v1/user/problems/submissions/` with
+    `{"handle": ...}` returns every solved problem with its slug.
+  - To refresh with Claude: read TUF and LeetCode through Claude in Chrome (the user's logged-in profile; the tool
+    truncates strings at 1,000 chars and arrays at 100 items, so return slugs in chunks), GFG with curl, feed
+    `sync_solved.py --tuf-json/--leetcode-json/--gfg-handle`, then commit and push.
+  - GFG problems solved under a slug the sheet does not link (rows that link LeetCode instead) are not counted.
+- A web page cannot open a link in a background tab (Chrome forces a foreground tab for synthesized clicks); only
+  the user's Cmd-click or a browser extension can. An optional unpacked extension for this site sits in
+  `tools/background-tab-extension/` on the user's Mac, untracked until they decide whether to keep it.
 - `tools/check_links.py` live-checks every link (LeetCode GraphQL + GFG page titles; GFG returns 200 for bad slugs).
 
 ## Workflow

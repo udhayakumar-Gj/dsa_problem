@@ -1,5 +1,5 @@
-// Random unsolved / random solved (revision) + "hide solved". Solved state is static: tools/sync_tuf.py writes _data/solved.json from the
-// user's takeUforward sheet and build_site.py renders it (tr.done, the Solved column, the counts, and `done` in
+// Random unsolved / random solved (revision) + "hide solved". Solved state is static: tools/sync_solved.py writes _data/solved.json from the
+// user's takeUforward, LeetCode and GeeksforGeeks accounts and build_site.py renders it (tr.done, the Solved column, the counts, and `done` in
 // search-index.json). The only thing kept in this browser is the hide-solved preference.
 (function () {
   var HIDE_KEY = 'dsa-hide-solved';

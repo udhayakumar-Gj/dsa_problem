@@ -21,21 +21,30 @@ the question is on LeetCode, otherwise the GeeksforGeeks practice problem, other
 | `tools/check_java.sh` | Compiles every Java file and runs its tests. Also runs in GitHub Actions on every push. |
 | `ARTICLE_GUIDE.md` | The writing and coding standard every article follows. |
 
-## Solved status (synced from takeUforward)
+## Solved status (synced from takeUforward, LeetCode and GeeksforGeeks)
 
-Solved marks are **static and committed**: `_data/solved.json` lists the TUF ids you have solved, and
-`tools/build_site.py` renders them as the **Solved** column (✓), the per-page "n of m solved" lines, the per-topic
-counts on the Topics page and a "✓ Solved" pill on the article. Nothing is kept in the browser.
+Solved marks are **static and committed**: `_data/solved.json` holds the solved article ids, and
+`tools/build_site.py` renders them as the **Solved** column (✓, with a tooltip naming the judge), the
+"n of m solved" lines, the per-topic counts on the Topics page and a "✓ Solved" pill on the article. Nothing is
+kept in the browser.
 
-The list comes from your own takeUforward prep-hub sheet, where problem ids are the same TUF ids this repo uses:
+A problem counts as solved when any of three accounts says so:
+
+| Source | How it is read | Matched by |
+| --- | --- | --- |
+| takeUforward | logged-in sheet pages embed `solvedProblemIds` | TUF id = article id |
+| LeetCode | `leetcode.com/api/problems/all/` while logged in (`status: "ac"`) | the article's `leetcode:` link |
+| GeeksforGeeks | public profile API, only the handle is needed | the article's `gfg:` link |
 
 ```
-tools/sync_tuf.py --cookie "<Cookie header of a logged-in takeuforward.org request>"   # pull and merge
-tools/sync_tuf.py --from-json progress.json    # same, from a saved API response
-tools/sync_tuf.py --ids 38,43  /  --unsolve 38  /  --clear  /  --show
+tools/sync_solved.py --gfg-handle <handle>          # GFG, no login
+tools/sync_solved.py --leetcode-json lc.json        # save leetcode.com/api/problems/all/ while logged in
+tools/sync_solved.py --tuf-json tuf.json            # console snippet in the script header
+tools/sync_solved.py --show  /  --dry-run  /  --ids 38,43  /  --unsolve 38  /  --clear leetcode
 ```
 
-Then commit `_data/solved.json` and the regenerated pages. Table pages can **Hide solved** rows.
+Each run replaces only the sources passed and rebuilds the pages; commit and push `_data/solved.json` with the
+regenerated pages. Table pages can **Hide solved** rows.
 
 **Difficulty filter**: Easy / Medium / Hard chips under the search box on every table page and on the Topics page;
 they combine with the text search and "Hide solved", and the random buttons pick from what is shown. The choice is

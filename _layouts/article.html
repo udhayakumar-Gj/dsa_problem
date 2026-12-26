@@ -13,7 +13,7 @@ layout: default
     <span class="badge badge-{{ page.difficulty | downcase }}">{{ page.difficulty }}</span>
     <span class="pill">TUF&nbsp;ID&nbsp;{{ page.id }}</span>
     {% for s in page.sheets %}<span class="pill pill-sheet">{{ s | replace: 'a2z', 'A2Z' | replace: 'sde', 'SDE' | replace: 'blind75', 'Blind 75' }}</span>{% endfor %}
-    {% if site.data.solved.ids contains page.id %}<span class="pill pill-solved" title="Solved on takeUforward{% if site.data.solved.synced %} (synced {{ site.data.solved.synced }}){% endif %}">✓ Solved</span>{% endif %}
+    {% if site.data.solved.ids contains page.id %}{% capture solved_on %}{% for s in site.data.solved.sources %}{% if s[1].ids contains page.id %}{{ s[1].label }}, {% endif %}{% endfor %}{% endcapture %}<span class="pill pill-solved" title="Solved on {{ solved_on | split: ', ' | join: ', ' }}{% if site.data.solved.synced %} (synced {{ site.data.solved.synced }}){% endif %}">✓ Solved</span>{% endif %}
   </p>
   <p class="links">
     {% if page.leetcode %}<a href="{{ page.leetcode }}" target="_blank" rel="noopener"{% if page.leetcode_premium %} title="LeetCode Premium problem"{% endif %}>LeetCode{% if page.leetcode_premium %} 🔒{% endif %} ↗</a>{% endif %}
