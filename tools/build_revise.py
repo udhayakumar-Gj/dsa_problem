@@ -322,7 +322,429 @@ GRAPHS = {
     ],
 }
 
-GUIDES = [TREES, GRAPHS]
+BACKTRACKING = {
+    'slug': 'backtracking',
+    'title': 'Recursion + Backtracking',
+    'blurb': ('Grouped by the technique you reach for, straight from your revise notes. One idea runs through '
+              'almost all of it: <b>find the base case, at each step try every choice, recurse, then undo the '
+              'choice</b> \u2014 that undo is the \u201cbacktrack\u201d. Two shapes do the heavy lifting: '
+              '<b>pick / not-pick</b> on an index for subsequences, and a <b>for-loop from a start index</b> for '
+              'combinations and permutations. Everything else is a <b>rule</b> or a <b>grid</b> layered on top. '
+              'Each card has the template and a one-line trigger; click a problem for the full walkthrough.'),
+    'fundamentals': [2400],
+    'tips': [
+        'Before writing a line, name three things: the <b>base case</b> (when do I record or stop?), the '
+        '<b>choices</b> at this step, and what to <b>undo</b> after each choice. The body then writes itself.',
+        'Two shapes cover most of it: <b>pick / not-pick</b> (recurse index+1 on both branches) for '
+        'subsequences; a <b>for-loop from a start index</b> for combinations and permutations. Choose by '
+        '\u201cdoes order matter, and can I reuse an element?\u201d',
+        'Mutate one shared path in place, but <b>undo every change on the way back</b> \u2014 remove the last '
+        'element, unmark the visited cell. A missing undo is the single most common bug.',
+        'Duplicates in the input \u2192 <b>sort first</b>, then skip equal siblings '
+        '(<code>arr[i]==arr[i-1]</code>). Sorting also lets you <b>prune</b>: once <code>arr[i] &gt; '
+        'remaining</code> you can break.',
+        '\u201cCount\u201d or \u201cdoes one exist\u201d need no stored paths \u2014 return an <b>int</b> '
+        '(pick + not-pick) or a <b>boolean</b> (short-circuit the instant you succeed).',
+        'Know the cost out loud: ~<b>2^n</b> subsequences, <b>n!</b> permutations, <b>k^n</b> for k choices '
+        'over n slots \u2014 it is (number of leaves) \u00d7 (work per leaf).',
+    ],
+    'pitfalls': [
+        'Forgetting the <b>undo</b>: you add to the path or mark a cell but never remove / unmark after the '
+        'recursive call, so sibling branches run on stale state.',
+        'Storing the mutable path directly \u2014 every stored result then points at the <b>same list</b>, which '
+        'ends up empty. Store a <b>copy</b> (<code>new ArrayList&lt;&gt;(cur)</code>).',
+        'Duplicate results: you didn\u2019t <b>sort + skip</b> equal values, or you skipped with '
+        '<code>arr[i]==arr[i-1]</code> but dropped the <code>i&gt;start</code> guard and killed the first '
+        'legitimate use too.',
+        'Combination Sum I vs II: reuse allowed \u2192 recurse the <b>same index</b>; each element once \u2192 '
+        'recurse <b>i+1</b>. Swapping these either misses repeats or loops forever.',
+        'No pruning: without sorting and an <code>arr[i] &gt; target</code> break, combination searches walk '
+        'dead branches and TLE.',
+        'Grid backtracking without a <b>bounds + visited</b> check <i>before</i> recursing \u2192 out-of-range '
+        'or revisiting the same cell forever.',
+        'One-solution solvers (Sudoku, maze-exists, the first N-Queens board) must <b>return a boolean up the '
+        'stack and stop at the first success</b>; ignoring that return keeps searching or loses the solved grid.',
+        'Indexing <code>arr[i]</code> before the <code>i==n</code> base case \u2192 index out of bounds. Check '
+        'the base case first.',
+    ],
+    'sections': [
+        ('Pure recursion \u2014 one call on a smaller input', 'no choice tree',
+         '<p>Recursion before backtracking: trust the call on the smaller input, define the base case, combine. '
+         'Fast power halves the exponent; stack problems use the call stack itself as storage \u2014 pop, recurse '
+         'on the rest, then place the value on the way back up.</p>'
+         '<pre><code>f(n):  if base(n): return base_value;  return combine(n, f(smaller(n)))\n'
+         'pow(x,n): h = pow(x, n/2); return n%2==0 ? h*h : h*h*x        // n&lt;0 -&gt; 1/pow(x,-n)</code></pre>',
+         [(2855, 'fast power: h = pow(x, n/2); square it, \u00d7x when n is odd; n<0 -> 1/result'),
+          (222, 'count good numbers: even spots = 5 even-digit choices, odd spots = 4 primes -> fast modular power'),
+          (2862, 'atoi: consume one char per call \u2014 handle sign, then value = value*10 + digit'),
+          (2858, 'sort a stack: pop the top, sort the rest, insert the popped value back in order'),
+          (901, 'reverse a stack: pop all via recursion, insert each at the bottom on the way back')]),
+
+        ('Subsequences \u2014 pick / not-pick', 'the workhorse',
+         '<p>The core shape. At index <code>i</code> you branch twice: take <code>arr[i]</code> and recurse '
+         '<code>i+1</code>, or skip it and recurse <code>i+1</code>. The base case is the end of the array \u2014 '
+         'that leaf is one subsequence. Count by returning pick+not-pick; check-exists by short-circuiting on '
+         'success; kill duplicates (Subsets II) by sorting and skipping a run of equal values.</p>'
+         '<pre><code>f(i, cur):\n  if i == n: record(cur); return             // leaf = one subsequence\n'
+         '  cur.add(arr[i]); f(i+1, cur)                // pick\n'
+         '  cur.removeLast(); f(i+1, cur)               // not-pick  (undo the add!)</code></pre>',
+         [(867, 'subsets I: pick / not-pick at each index; every leaf is one subset'),
+          (878, 'power set: same pick / not-pick, or map bits 0..2^n\u22121 to elements'),
+          (2805, 'subset sums: carry the running sum, record it at the leaf'),
+          (879, 'subsequence with sum K exists: pick / not-pick, return true the moment the sum hits K'),
+          (880, 'count subsequences with sum K: return pick + not-pick; at i==n add 1 if sum==K'),
+          (868, 'subsets II: sort, then in the not-pick / loop branch skip arr[i]==arr[i-1] to drop duplicates')]),
+
+        ('Combinations \u2014 loop from a start index', 'for-loop recursion',
+         '<p>The other shape: loop over candidates from a <code>start</code> index, pick one, recurse, undo. '
+         'Recurse the <b>same</b> index to allow reuse; recurse <b>i+1</b> to use each once; skip '
+         '<code>arr[i]==arr[i-1]</code> inside the loop to avoid duplicate combos. Sort so you can prune once a '
+         'candidate exceeds the remaining target.</p>'
+         '<pre><code>f(start, target, cur):\n  if target == 0: record(cur); return\n'
+         '  for i = start..n-1:\n    if arr[i] &gt; target: break                  // sorted -> prune\n'
+         '    if i&gt;start &amp;&amp; arr[i]==arr[i-1]: continue    // skip duplicate (II)\n'
+         '    cur.add(arr[i]); f(i or i+1, target-arr[i], cur); cur.removeLast()   // undo</code></pre>',
+         [(864, 'combination sum I: unlimited reuse -> recurse the SAME index i'),
+          (865, 'combination sum II: sorted, each once; skip arr[i]==arr[i-1] in the loop, recurse i+1'),
+          (866, 'combination sum III: fixed count k drawn from 1..9; stop when size==k and target==0'),
+          (875, 'letter combinations: map each digit -> its letters, loop them, recurse the next digit')]),
+
+        ('Permutations \u2014 every ordering', 'fix a position',
+         '<p>Order matters, so each position may use any <b>unused</b> element. Keep a <code>used[]</code> flag '
+         '(or swap the element into place), recurse the next position, then undo both. The base case is all '
+         'positions filled. K-th permutation is the exception \u2014 don\u2019t enumerate, pick each digit '
+         'directly with factorials.</p>'
+         '<pre><code>perm(cur, used):\n  if cur.size == n: record(cur); return\n'
+         '  for i = 0..n-1:\n    if used[i]: continue\n    used[i]=true; cur.add(arr[i])\n'
+         '    perm(cur, used)\n    cur.removeLast(); used[i]=false             // undo both</code></pre>',
+         [(821, 'permutations of a string: used[] flag (or swap) to fix each slot; undo on return'),
+          (818, 'k-th permutation sequence: don\u2019t list all \u2014 fix each digit via (k-1)/(n-1)!, then shrink k and n')]),
+
+        ('Partition & build a string under a rule', 'cut / grow with a check',
+         '<p>Walk a cut point or a build position; make a move only when a rule holds, recurse, then undo. '
+         'Palindrome partitioning cuts where the prefix is a palindrome; parentheses add \u201c(\u201d while '
+         'open&lt;n and \u201c)\u201d while close&lt;open; the binary-string rule forbids two 1s in a row. '
+         'Word-break tries every dictionary prefix (memoise the index); expression-add-operators carries the '
+         'running value and last operand so it can handle \u00d7.</p>'
+         '<pre><code>solve(index, path):\n  if index == n: record(path); return\n'
+         '  for each choice c legal at index:          // palindrome? bracket ok? digit rule?\n'
+         '    apply c; solve(next(index), path); undo c</code></pre>',
+         [(871, 'palindrome partitioning: cut at every i where s[start..i] is a palindrome, recurse the rest'),
+          (876, 'generate parentheses: add "(" while open<n, ")" while close<open; leaf when both ==n'),
+          (493, 'binary strings w/o consecutive 1s: may always add 0; add 1 only if the previous char is not 1'),
+          (4, 'word break (can split?): try every dictionary prefix, recurse the suffix; memoise the index'),
+          (2757, 'word break, print all ways: same prefix split, collect the full sentence at each complete cut'),
+          (3, 'expression add operators: between digits try +, \u2212, \u00d7 or glue; track value & last operand for \u00d7')]),
+
+        ('Grid & constraint \u2014 place \u2192 recurse \u2192 undo', 'classic backtracking',
+         '<p>The textbook loop: try a placement, check it is safe/legal, recurse; if the branch fails, undo it and '
+         'try the next. Mark visited and unmark on return. One-solution solvers return a boolean up the stack and '
+         'stop at the first success. Sudoku box of cell (r,c) is index <code>3*(r/3)+c/3</code>; cell j inside a '
+         'box sits at row <code>3*(r/3)+j/3</code>, col <code>3*(c/3)+j%3</code>.</p>'
+         '<pre><code>solve(pos):\n  if pos past end: return true                  // or record a full solution\n'
+         '  for each choice at pos:\n    if !safe(choice): continue\n'
+         '    place(choice)\n    if solve(next(pos)): return true            // stop at first solution\n'
+         '    unplace(choice)                             // backtrack\n  return false</code></pre>',
+         [(872, 'rat in a maze: move D/L/R/U if in-bounds, open and unvisited; mark, recurse, unmark'),
+          (874, 'word search: from each cell match letters in 4 directions, mark visited, backtrack on mismatch'),
+          (870, 'N-Queens: one queen per column; safe() checks the row and both diagonals; backtrack'),
+          (869, 'M-colouring: colour node by node; a colour is safe if no neighbour already has it; backtrack'),
+          (873, 'sudoku solver: try 1\u20139 in each empty cell, keep it if valid in row/col/box, else reset and backtrack')]),
+    ],
+}
+
+ARRAYS = {
+    'slug': 'arrays',
+    'title': 'Arrays',
+    'blurb': ("Grouped by the technique you reach for, not by difficulty, following the arrays section of your "
+              "revise doc. Three moves cover most of it: <b>one pass carrying a running state</b> (a max, a count, "
+              "Kadane's sum); <b>a hash map or prefix sum</b> to turn an O(n\u00b2) scan into O(n); and <b>sort, "
+              "then two pointers</b> once order helps. The rest are specific tricks \u2014 the array indexing "
+              "itself, counting across a merge sort, the matrix drills \u2014 worth memorising cold. Each card has "
+              "the template and a one-line trigger; click a problem for the full walkthrough."),
+    'fundamentals': [41, 38, 2764],
+    'tips': [
+        'Reach for the simplest pass first: can you answer in <b>one scan with a running variable</b>? Most '
+        '\u201ceasy / medium\u201d array problems are exactly that \u2014 don\u2019t sort if you don\u2019t have to.',
+        'Stuck at O(n\u00b2) over pairs or subarray sums? Add a <b>hash map</b>: store what you\u2019ve seen and look '
+        'up the <b>complement</b>. <b>Prefix sum + map</b> is the subarray-sum workhorse.',
+        'Once the array is (or can be) <b>sorted</b>, think <b>two pointers</b> \u2014 move the one that brings you '
+        'closer to the target. It collapses a nested loop into one pass.',
+        'Values in <code>1..n</code>? The array can <b>index itself</b>: negate a slot as a \u201cseen\u201d flag, or '
+        'run Floyd\u2019s cycle on <code>i \u2192 a[i]</code> \u2014 O(1) extra space.',
+        'Rotate an array = <b>three reversals</b>; rotate a matrix = <b>transpose then reverse each row</b>. Memorise '
+        'these two, they recur everywhere.',
+        'Counting pairs across a sorted order (inversions, reverse pairs) \u2192 piggyback on <b>merge sort</b> and '
+        'count during the merge, O(n log n) not O(n\u00b2).',
+    ],
+    'pitfalls': [
+        'Overflow: a sum of ints can blow past <code>int</code> range (<b>prefix sums</b>, 3-sum targets, '
+        '<code>n(n+1)/2</code>). Use <code>long</code>.',
+        'Rotation off-by-one: take <code>k %= n</code> first, or you reverse out of bounds when <code>k \u2265 n</code>.',
+        '3-sum / 4-sum: <b>skip duplicate values</b> for every pointer (the fixed index and both <code>l</code>/'
+        '<code>r</code>) or you emit the same tuple repeatedly.',
+        'Prefix-sum count: seed the map with <code>{0: 1}</code> (prefix 0 seen once) or you miss subarrays that '
+        'start at index 0. For the <b>longest-length</b> variant, store only the <b>first</b> index of each prefix.',
+        'Kadane on an all-negative array: initialise <code>best = a[0]</code>, not 0, or you wrongly return 0.',
+        'Majority-II: a candidate that survives voting still needs a <b>second pass to verify</b> it really exceeds '
+        'n/3 \u2014 voting only shortlists two.',
+        'Dutch-flag: after swapping with <code>high</code> do <b>not</b> advance <code>mid</code> (the value swapped '
+        'in is unexamined); after swapping with <code>low</code>, advance both.',
+        'Set-matrix-zeroes via the first row/col as flags: handle <b>column 0 with its own flag</b>, since cell '
+        '(0,0) can\u2019t encode both a zero row and a zero column.',
+        'Find-the-duplicate with Floyd: keep the array <b>unmodified</b> with values in 1..n \u2014 the answer is the '
+        'cycle <b>entry</b>, not the meeting point.',
+    ],
+    'sections': [
+        ('Linear scan / running state', 'track as you go',
+         '<p>One pass (left to right, or right to left) carrying a running best / count / sum. O(n) time, O(1) '
+         'space \u2014 no sort, no extra array. Most easy-to-medium array problems are this and nothing more.</p>'
+         '<pre><code>best = seed\nfor x in a:\n  update running state from x      // count, max, sum...\n'
+         '  best = better(best, running)      // commit the answer so far</code></pre>',
+         [(41, "scan until you hit the target, else return -1"),
+          (38, "one pass, keep the max seen"),
+          (43, "track largest and second-largest together in one pass (no sort)"),
+          (379, "compare each adjacent pair a[i-1] <= a[i], fail fast"),
+          (42, "count the run of 1s, reset to 0 on a zero"),
+          (30, "scan from the right, keep the max-so-far"),
+          (29, "Kadane: running sum; drop it to 0 when it turns negative"),
+          (2761, "Kadane, but remember start/end whenever the sum restarts"),
+          (2798, "track the min price so far; profit = price - min"),
+          (24, "carry both max and min products (a negative swaps them)")]),
+
+        ('In-place rearrange & rotation', 'overwrite in place',
+         '<p>Rearrange the array itself with a <b>write pointer</b> or a few swaps \u2014 no second array. Partition '
+         'by a rule, or reverse in parts to rotate.</p>'
+         '<pre><code>write = 0\nfor read in 0..n-1:\n  if keep(a[read]): a[write++] = a[read]   // compact in place\n'
+         'rotate by k: reverse(0,k-1); reverse(k,n-1); reverse(0,n-1)</code></pre>',
+         [(2764, "write pointer advances only on a new value"),
+          (46, "write the non-zeros forward, then fill the tail with 0"),
+          (2762, "Dutch national flag: low / mid / high three-way partition"),
+          (34, "place positives at even indices, negatives at odd"),
+          (40, "save a[0], shift everything left, drop it at the end"),
+          (39, "reverse [0,k), reverse [k,n), then reverse the whole")]),
+
+        ('Hashing \u2014 seen-set & lookups', 'remember what you saw',
+         '<p>Trade space for time: a HashSet / HashMap answers \u201cseen it?\u201d or \u201chow many?\u201d in O(1), '
+         'turning an O(n\u00b2) scan into O(n).</p>'
+         '<pre><code>seen = {}\nfor x in a:\n  if need(x) in seen: return ...     // complement / duplicate\n'
+         '  seen.add(x)                          // or seen[x]++</code></pre>',
+         [(37, "for each x, look up target - x in the map"),
+          (2392, "add to a set; a clash means a duplicate"),
+          (2835, "set; begin a run only where x-1 is absent, then extend upward")]),
+
+        ('Prefix sum + hash map', 'running sum, stored',
+         '<p>A subarray sum = <code>prefix[j] - prefix[i]</code>. Carry the running prefix and a map of prefixes '
+         'seen; the complement gives you the subarray in O(n). The same idea works with <b>xor</b> instead of +.</p>'
+         '<pre><code>sum = 0; seen = {0: -1}   // or {0: 1} when counting\nfor i, x in enumerate(a):\n  sum += x\n'
+         '  check (sum - K) in seen    // longest length, or a count\n  record sum -> i   // first index only, for length</code></pre>',
+         [(2836, "all positive: a two-pointer window grows and shrinks"),
+          (564, "map the first index of each prefix sum; want prefix - K"),
+          (605, "a prefix sum seen before means a zero-sum stretch between"),
+          (561, "add the count of prefix (sum - K) seen so far"),
+          (562, "running xor; add the count of (xor ^ K) seen so far")]),
+
+        ('Cancellation tricks (voting & xor)', 'pairs cancel',
+         '<p>Find the odd one out by cancellation. Moore\u2019s voting cancels two <i>different</i> values against '
+         'each other; xor cancels two <i>equal</i> values to 0. Whatever survives is the answer.</p>'
+         '<pre><code>vote: if cnt==0: cand=x; cnt += (x==cand ? 1 : -1)   // majority > n/2\n'
+         'xor : ans = 0; for x in a: ans ^= x                    // equal pairs vanish</code></pre>',
+         [(22, "Moore\u2019s voting: one candidate survives the cancellations"),
+          (23, "at most two can beat n/3: vote for two, then verify"),
+          (2793, "xor the whole array; the twice-seen values cancel to 0")]),
+
+        ('Index as hash / cyclic', 'the array indexes itself',
+         '<p>When values sit in <code>1..n</code>, a value can point at an index. Mark by negating / swapping into '
+         'place, or treat <code>i \u2192 a[i]</code> as a linked list and find its cycle \u2014 O(1) extra space.</p>'
+         '<pre><code>mark : for x: a[abs(x)-1] *= -1; a still-positive slot = missing\n'
+         'Floyd: slow=a[slow]; fast=a[a[fast]]; meet; then walk to the entry</code></pre>',
+         [(44, "xor with 1..n, or n(n+1)/2 - sum"),
+          (465, "Floyd\u2019s cycle on i -> a[i]; the cycle entry is the duplicate"),
+          (21, "two equations (sum and sum of squares), or index-marking")]),
+
+        ('Sorting + two pointers', 'sort, then converge',
+         '<p>Sort first, then walk two (or more) pointers inward \u2014 the sortedness tells you which way to move, '
+         'replacing a nested loop. The same two-pointer walk also merges two sorted arrays.</p>'
+         '<pre><code>sort(a)\nfor i:\n  l=i+1; r=n-1\n  while l<r: s=a[i]+a[l]+a[r]; s<0 -> l++ ; s>0 -> r-- ; '
+         'else record + skip dups</code></pre>',
+         [(27, "sort; fix one, two pointers on the rest; skip duplicates"),
+          (28, "sort; fix two, two pointers on the rest; skip duplicates"),
+          (25, "two pointers from the junction, or the shrinking-gap method"),
+          (48, "merge-walk both sorted arrays, emit each value once")]),
+
+        ('Matrix', 'walk the 2-D grid',
+         '<p>2-D is just indices with bounds. Shrink four walls for a spiral; transpose then reverse rows to rotate; '
+         'use row 0 and column 0 as flags to zero out in O(1) space.</p>'
+         '<pre><code>rotate 90\u00b0: transpose, then reverse each row\n'
+         'spiral   : top / bottom / left / right walls, peel and shrink</code></pre>',
+         [(33, "four shrinking walls: top, right, bottom, left"),
+          (35, "transpose, then reverse each row"),
+          (911, "use row 0 and column 0 as the zero-flags, O(1) space")]),
+
+        ('Intervals', 'sort by start, sweep',
+         '<p>Sort by start, then sweep once: extend the current interval while the next one overlaps, otherwise '
+         'close it and open a new one.</p>'
+         '<pre><code>sort by start\nfor iv in a:\n  if iv.start <= cur.end: cur.end = max(cur.end, iv.end)\n'
+         '  else: output cur; cur = iv</code></pre>',
+         [(715, "sort by start, extend the current while the next overlaps")]),
+
+        ('Divide & conquer (count across the merge)', 'merge-sort counting',
+         '<p>Piggyback on merge sort: while merging two sorted halves, each time a right-side element jumps ahead of '
+         'left-side ones you have found that many pairs \u2014 counting in O(n log n), not O(n\u00b2).</p>'
+         '<pre><code>mergeSort(l,r): split; recurse; count while merging\n'
+         'inversion: when a[j] (right) < a[i] (left), add (mid - i + 1)</code></pre>',
+         [(20, "count the left elements still unmerged when a right one is smaller"),
+          (26, "an extra pass counting a[i] > 2*a[j] before the normal merge")]),
+
+        ('Arrangement / math', 'construct by rule',
+         '<p>No single template \u2014 each is a specific constructive rule worth memorising. Next permutation walks a '
+         'precise dance; the others build the answer from a formula or from prefix/suffix products.</p>'
+         '<pre><code>next perm: rightmost dip a[i]<a[i+1]; swap with next-greater; reverse the suffix\n'
+         'product-except-self: one prefix-product pass, then one suffix-product pass</code></pre>',
+         [(31, "rightmost dip, swap with its next-greater, reverse the tail"),
+          (813, "each entry is the sum of the two above it (nCr)"),
+          (2404, "prefix products times suffix products, no division")]),
+    ],
+}
+
+STACKS = {
+    'slug': 'stacks',
+    'title': 'Stacks and Queues',
+    'blurb': ('Grouped by the technique you reach for, not by difficulty, following the stacks-and-queues section '
+              'of your revise doc. Two structures, a handful of moves. (1) A stack’s superpower is to '
+              '<b>remember the last unresolved thing until its match arrives</b> — that is brackets, expression '
+              'evaluation, and every <b>monotonic stack</b>, where you pop while the incoming element beats the top. '
+              '(2) A queue or <b>deque</b> carries order-preserving and <b>windowed</b> work. Each card has the '
+              'template and a one-line trigger; click a problem for the full walkthrough.'),
+    'fundamentals': [390, 387, 392, 389],
+    'tips': [
+        'Reach for a <b>stack</b> the moment you read <i>previous / next greater or smaller</i>, <i>nearest</i>, '
+        '<i>balanced</i>, <i>undo / redo</i>, <i>evaluate an expression</i>, or <i>remove to keep a monotonic '
+        'order</i> — those keywords almost always mean push / pop.',
+        '<b>Monotonic-stack recipe:</b> decide (a) increasing or decreasing, (b) store <b>indices</b>, not values '
+        '(you usually need the distance), (c) pop while the top <b>loses</b> to the current element — the thing '
+        'you pop has just found its answer.',
+        'Next vs previous, greater vs smaller is two knobs: scan <b>left→right</b> for <i>previous</i>, '
+        '<b>right→left</b> for <i>next</i>; keep a <b>decreasing</b> stack for <i>greater</i>, an '
+        '<b>increasing</b> one for <i>smaller</i>.',
+        '<b>Circular array</b> (next greater II): loop <code>2n</code> times using <code>i % n</code>, or imagine '
+        'the array appended to itself.',
+        'A <b>monotonic deque</b> is the sliding-window form of a monotonic stack: drop stale indices off the '
+        '<b>front</b> (out of window) and smaller tails off the <b>back</b>; the front is the window extreme.',
+        'Every index is pushed and popped <b>once</b>, so these run in O(n) even with a nested <code>while</code> '
+        '— don’t let the inner loop fool you into reading it as O(n²).',
+    ],
+    'pitfalls': [
+        'Array stack / queue: guard underflow and overflow, and a <b>circular</b> queue needs '
+        '<code>(tail+1)%cap</code> plus a <b>count</b> to tell full from empty.',
+        'Storing <b>values</b> in a monotonic stack when you needed <b>indices</b> (span, area, distance). Store the '
+        'index and read the value via <code>arr[stack.top()]</code>.',
+        'Strict vs non-strict comparison (<code>&gt;</code> vs <code>&gt;=</code>) double-counts or skips equal '
+        'elements — <i>sum of subarray minimums</i> must break ties on exactly one side.',
+        '<b>Largest rectangle:</b> no sentinel. Append a 0-height bar and treat the empty stack as index −1 so '
+        'every bar is popped and measured.',
+        '<b>Trapping rain water:</b> water over a bar is <code>min(maxLeft, maxRight) − height</code>, never one '
+        'side alone; clamp negatives to 0.',
+        '<b>Expression conversion:</b> mishandling operator <b>precedence</b> and the right-associative '
+        '<code>^</code>; and for <i>prefix</i> you reverse the string, swap brackets, convert, then reverse the '
+        'result.',
+        '<b>Min stack:</b> push the min <b>alongside</b> each value (a pair) or use the encoded-value trick — a '
+        'single shared min variable breaks after a pop.',
+        '<b>LRU / LFU:</b> updating the hashmap but forgetting to <b>relink the node</b> (or vice-versa). Every '
+        '<code>get</code> / <code>put</code> keeps both in sync, and <code>put</code> on an existing key updates, it '
+        'does not add a duplicate.',
+    ],
+    'sections': [
+        ('Implement the core structures', 'the alphabet',
+         '<p>Know the four structures cold before the patterns: array (fixed, index + size), linked list (grows '
+         'freely), and the two cross-implementations. This is the warm-up most interviews open with.</p>'
+         '<pre><code>stack(array): push a[++top]=x; pop returns a[top--]\n'
+         'queue(array): enqueue a[rear++]; dequeue a[front++]   // circular: %cap + count\n'
+         'stack↔queue: make one op O(n) (push- or pop-costly), the other O(1)</code></pre>',
+         [(390, 'array + top index: push / pop / peek in O(1)'),
+          (387, 'array as a circular queue: front, rear, size, wrap with %cap'),
+          (391, 'linked list: push / pop at the head'),
+          (388, 'linked list: enqueue at tail, dequeue at head (keep both pointers)'),
+          (392, 'stack using 2 queues: make push O(n) by rotating, pop O(1)'),
+          (2808, 'stack using 1 queue: after each enqueue, rotate it size−1 times'),
+          (389, 'queue using 2 stacks: amortised O(1), move between in / out stacks'),
+          (936, 'sort a stack with recursion: pop all, insert each into its sorted place')]),
+
+        ('Valid parentheses & min-stack', 'match & track',
+         '<p>The two simplest one-pass stack uses. Brackets: push openers, every closer must match the current top. '
+         'Min stack: carry the running minimum next to each value so <code>getMin</code> stays O(1).</p>'
+         '<pre><code>balanced: open? push; close? empty or top≠match → false; end: stack must be empty\n'
+         'minStack: push (x, min(x, curMin)); getMin = top.min</code></pre>',
+         [(966, 'push openers, each closer matches the top; empty at the end = valid'),
+          (958, 'store (value, min-so-far) per entry; push / pop / top / getMin all O(1)')]),
+
+        ('Expression conversion (infix ↔ prefix ↔ postfix)', 'operator stack',
+         '<p>One shunting-yard engine covers all six. Operands go straight to output; operators wait on a stack by '
+         '<b>precedence</b> (right-associative <code>^</code>); brackets gate the flush. Prefix work = reverse, swap '
+         'brackets, run the postfix logic, reverse back.</p>'
+         '<pre><code>infix→postfix: operand→out; \'(\' push; \')\' pop to \'(\'; op: pop while prec(top)≥prec(op), then push\n'
+         'from postfix: scan L→R, on an operator pop two operands, push the combined string\n'
+         'from prefix : scan R→L, same idea</code></pre>',
+         [(586, 'infix→postfix: operator stack by precedence, flush on ) and at the end'),
+          (587, 'infix→prefix: reverse + swap brackets → infix→postfix → reverse the result'),
+          (824, 'postfix→infix: pop two operands, wrap (a op b), push back'),
+          (848, 'prefix→infix: scan right→left, pop two, wrap (a op b)'),
+          (849, 'prefix→postfix: scan right→left, pop two, emit a b op'),
+          (825, 'postfix→prefix: scan left→right, pop two, emit op a b')]),
+
+        ('Monotonic stack — next / previous greater or smaller', 'the #1 pattern',
+         '<p>The highest-value stack pattern. Keep a monotonic stack of <b>indices</b>; when the incoming element '
+         'breaks the order, each index you pop has just found its nearest greater / smaller neighbour. Scan direction '
+         'picks previous vs next; stack order picks greater vs smaller.</p>'
+         '<pre><code>next greater: scan R→L; while stack and a[top]≤a[i]: pop; ans[i]=top or -1; push i\n'
+         'circular (NGE II): run i from 2n−1 down to 0, index with i%n\n'
+         'stock span: previous-greater index; span = i − prevGreaterIndex</code></pre>',
+         [(968, 'next greater I: monotonic stack, map each value → its NGE'),
+          (969, 'next greater II (circular): iterate 2n with i%n over a decreasing stack'),
+          (768, 'next smaller: same loop, pop while top ≥ current'),
+          (285, 'count of greater elements to the right: monotonic stack / BIT'),
+          (964, 'stock span: previous-greater index, span = i − that index'),
+          (970, 'remove K digits: monotonic-increasing greedy, pop while top > digit and k > 0')]),
+
+        ('Stack simulation — collide & cancel', 'pop on a rule',
+         '<p>Push elements, but on arrival pop the top while a <b>collision rule</b> holds. The stack keeps the '
+         'survivors.</p>'
+         '<pre><code>asteroid: a left-mover meets a right-mover on top → compare sizes, pop the loser (or both)\n'
+         'celebrity: eliminate pairwise — the one who knows the other is out — then verify the survivor</code></pre>',
+         [(967, 'asteroid collision: pop while a surviving right-mover meets a smaller left-mover'),
+          (957, 'celebrity: eliminate candidates (stack / two pointers), then verify the row and column')]),
+
+        ('Monotonic stack — histogram, area & contribution', 'sum over spans',
+         '<p>For each element find the <b>span</b> where it is the extreme, using previous / next smaller (or '
+         'greater); then turn that span into an area, a count, or trapped water. One monotonic pass finds the '
+         'boundaries.</p>'
+         '<pre><code>largest rect: increasing stack; on a smaller bar pop, area = h × (i − prevSmaller − 1)\n'
+         'subarray min: contribution = a[i] × (i − PSE) × (NSE − i), summed\n'
+         'trap water  : water[i] = min(prefMax, sufMax) − h[i]</code></pre>',
+         [(959, 'largest rectangle in histogram: increasing stack, pop on a smaller bar, measure area'),
+          (962, 'maximal rectangle: build a histogram per row, run largest-rectangle on each row'),
+          (687, 'max of minimums for every window size: NSE + PSE give each element’s window, fill by span length'),
+          (971, 'sum of subarray minimums: each a[i] contributes a[i] × (i − PSE) × (NSE − i)'),
+          (972, 'sum of subarray ranges: (sum of maxes − sum of mins), each by contribution'),
+          (965, 'trapping rainwater: prefix / suffix max (or two pointers); water = min(L, R) − h')]),
+
+        ('Monotonic deque — sliding window', 'window extreme',
+         '<p>A deque of <b>indices</b> held in decreasing value order. Drop indices that fell out of the window off '
+         'the front, drop smaller tails off the back; the front is the window maximum.</p>'
+         '<pre><code>for i: if front ≤ i−k: popFront; while a[back] ≤ a[i]: popBack; push i; if i≥k−1: out += a[front]</code></pre>',
+         [(963, 'sliding window maximum: decreasing deque of indices, the front is the max')]),
+
+        ('Design a data structure (map + linked list)', 'O(1) get / put',
+         '<p>Combine a <b>hashmap</b> (key → node) with a <b>linked structure</b> ordered by recency or '
+         'frequency, so both lookup and reorder are O(1). Draw the pointer moves before you code.</p>'
+         '<pre><code>LRU: map + doubly linked list; get → move node to front; put → insert / update, evict the tail\n'
+         'LFU: map + (freq → ordered set) + minFreq; bump freq on access, evict least-freq then least-recent</code></pre>',
+         [(961, 'LRU cache: hashmap + doubly linked list; move-to-front on use, evict the LRU tail'),
+          (960, 'LFU cache: key→node and freq→LinkedHashSet, updateFreq; evict least-frequent then oldest')]),
+    ],
+}
+
+GUIDES = [TREES, GRAPHS, ARRAYS, STACKS, BACKTRACKING]
 
 
 def badge(p):
