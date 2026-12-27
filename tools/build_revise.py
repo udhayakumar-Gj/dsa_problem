@@ -947,7 +947,114 @@ STACKS = {
     ],
 }
 
-GUIDES = [TREES, GRAPHS, ARRAYS, STACKS, BACKTRACKING, DP]
+GREEDY = {
+    'slug': 'greedy',
+    'title': 'Greedy Algorithms',
+    'blurb': ('Grouped by the technique you reach for, straight from your revise notes. Greedy means: make the '
+              '<b>locally best choice, commit, never reconsider</b> — and it is only correct when that local '
+              'choice is <b>safe</b>, i.e. an exchange argument shows no better solution is blocked. The craft is '
+              'almost entirely in <b>which key you sort by</b>: end time for scheduling, value/weight for '
+              'knapsack, deadline or profit for jobs. When the best choice keeps changing as you scan, a '
+              '<b>heap</b> keeps it current. Each card has the template and a one-line trigger; click a problem '
+              'for the full walkthrough.'),
+    'tips': [
+        'The whole game is the <b>sort key</b>. Scheduling → sort by <b>end time</b>; knapsack → by '
+        '<b>value/weight</b>; jobs → by <b>deadline / profit</b>. Get the key right and the loop is trivial.',
+        'Greedy is not always correct. Before trusting it, give a one-line <b>exchange argument</b>: swapping in '
+        'the greedy choice never makes the answer worse. If you can’t, suspect <b>DP</b> instead.',
+        '“Earliest finishing time wins” is the canonical interval move — it leaves the most room '
+        'for everything after it. Take it, then skip everything that overlaps.',
+        'When the locally best choice keeps changing as you scan, stash candidates in a <b>heap</b> and pull the '
+        'best only when forced (furthest building: min-heap of climbs; refueling: max-heap of tanks passed).',
+        'Constraints against <b>both</b> neighbours (Candy) need <b>two sweeps</b>: left→right, then '
+        'right→left, taking the max at each index.',
+        'For reachability (jump game), track a single number — the <b>farthest index reachable</b> so far '
+        '— instead of simulating every individual jump.',
+    ],
+    'pitfalls': [
+        'Sorting by the wrong key: interval selection by <b>start</b> (not end) over-counts; fractional knapsack '
+        'by value alone or weight alone misses the <b>ratio</b>.',
+        'Assuming greedy solves <b>0/1 knapsack</b> or min-coins with arbitrary denominations — those need '
+        '<b>DP</b>. Greedy coins is correct only for a canonical currency system.',
+        'Non-overlapping intervals: the answer is <b>removals = n − kept</b>. Count what you keep '
+        '(earliest end), don’t try to count removals directly and flip the sign.',
+        'Min platforms: sort arrivals and departures <b>separately</b> and sweep with two pointers; comparing '
+        '<code>arr[i]</code> with <code>dep[i]</code> of the same train is wrong.',
+        'Jump Game II off-by-one: bump the jump count when you reach the <b>end of the current range</b>, not on '
+        'every index you step over.',
+        'Valid parenthesis with <code>*</code>: a single counter can’t do it — carry a <code>(low, '
+        'high)</code> range of possible open counts, clamp <code>low</code> at 0, and fail if <code>high</code> '
+        'goes negative.',
+        'Lemonade change: always give back the <b>largest</b> bills first (a $10 before two $5s), or you strand '
+        'yourself with no small change later.',
+    ],
+    'sections': [
+        ('Interval scheduling — sort, then one sweep', 'earliest end wins',
+         '<p>Nearly every interval problem is: sort (by <b>end</b> for selection, by <b>start</b> for merging), '
+         'then a single linear pass. Earliest-finish-first is the exchange-argument-safe move for “fit the '
+         'most”; counting overlaps gives rooms/platforms.</p>'
+         '<pre><code>select (max non-overlap): sort by END;  take if start &gt;= lastEnd; lastEnd = end\n'
+         'merge / overlap:          sort by START; if start &lt;= curEnd: curEnd=max(curEnd,end) else close\n'
+         'min rooms / platforms:    sort starts &amp; ends; +1 on a start, -1 on an end; track the peak</code></pre>',
+         [(549, 'N meetings in one room: sort by end time, greedily take a meeting whose start is after the last end'),
+          (709, 'meeting rooms (can attend all?): sort by start, false if any meeting starts before the previous ends'),
+          (550, 'non-overlapping intervals: sort by end, keep the earliest-finishing; removals = n − kept'),
+          (712, 'merge intervals: sort by start, extend the current interval while they overlap, else start a new one'),
+          (546, 'insert interval: copy those before, merge everything overlapping the new one, copy those after'),
+          (548, 'min platforms: sort arrivals & departures separately; +1 per arrival, −1 per departure, track the peak')]),
+
+        ('Order by a key — ratio, deadline, service time', 'sort then take',
+         '<p>Sort by the quantity that makes the local choice safe, then take in that order: value/weight for '
+         'fractional knapsack, profit (into the latest free deadline slot) for jobs, shortest burst for SJF. '
+         'Eviction problems pick by a time key too.</p>'
+         '<pre><code>fractional knapsack: sort by value/weight desc; take whole items, a fraction of the last\n'
+         'job sequencing:      sort by profit desc; place each job in the latest free slot &lt;= its deadline\n'
+         'SJF:                 sort by burst time; total waiting = prefix sums of the sorted times</code></pre>',
+         [(489, 'fractional knapsack: sort by value/weight, take whole items then a fraction of the last'),
+          (547, 'job sequencing: sort by profit desc; put each job in the latest empty slot on or before its deadline'),
+          (551, 'shortest job first: serve the shortest burst first; average wait = prefix sums of sorted times'),
+          (2859, 'LRU page replacement: on a miss evict the least-recently-used page; a hit moves to most-recent')]),
+
+        ('Allocation & change — give the smallest that fits', 'two sorted pointers',
+         '<p>Hand out the smallest resource that does the job so the big ones stay available. Cookies, coins and '
+         'change all take the just-enough or largest local choice; Candy needs two sweeps because each child must '
+         'beat <b>both</b> neighbours.</p>'
+         '<pre><code>assign cookies: sort children &amp; cookies; feed a child when the cookie &gt;= its greed\n'
+         'coin change (canonical): take as many of the largest coin &lt;= remaining as possible, then descend\n'
+         'candy: start all 1; L-&gt;R if r&gt;l give r=l+1; R-&gt;L if l&gt;r take max(cur, r+1)</code></pre>',
+         [(2834, 'assign cookies: sort both; give each child the smallest remaining cookie that meets its greed'),
+          (319, 'minimum coins: repeatedly take the largest denomination <= the remaining amount (canonical currency)'),
+          (543, 'lemonade change: give change with the largest bills first so small bills stay available'),
+          (544, 'candy: two passes, left-to-right then right-to-left, take the max so each child beats both neighbours')]),
+
+        ('Heap-assisted greedy — defer the choice', 'pick the best so far, later',
+         '<p>When the best choice depends on what you have already seen, don’t commit early — stash the '
+         'options in a heap and pull the best one the moment you are forced to. Both classics spend a scarce '
+         'resource on the biggest need. (Both live in your revise doc but not the repo sheet, so they link out.)</p>'
+         '<pre><code>refuel: drive on; push each station’s fuel to a MAX-heap; out of gas -&gt; pop the biggest, ++stops\n'
+         'furthest building: push each positive climb to a MIN-heap of size #ladders; the overflow (smallest climb)\n'
+         '                   is paid in bricks; stop when bricks run out</code></pre>',
+         [{'title': 'Minimum Number of Refueling Stops', 'site': 'LeetCode',
+           'link': 'https://leetcode.com/problems/minimum-number-of-refueling-stops/',
+           'cue': 'drive as far as you can; when out of fuel, greedily burn the largest tank you have already passed (max-heap)'},
+          {'title': 'Furthest Building You Can Reach', 'site': 'LeetCode',
+           'link': 'https://leetcode.com/problems/furthest-building-you-can-reach/',
+           'cue': 'spend ladders on the biggest climbs (min-heap); pay the smallest overflow climb with bricks, stop when bricks run out'}]),
+
+        ('Reach & jump — track the farthest', 'one running bound',
+         '<p>Reachability greedily tracks a single frontier — the farthest index you can reach — rather '
+         'than trying each jump. The parenthesis checker is the same idea on a count: keep the range of possible '
+         'open brackets.</p>'
+         '<pre><code>jump I:  farthest = max(farthest, i + a[i]); if i &gt; farthest: unreachable\n'
+         'jump II: at the range end (i == curEnd): ++jumps; curEnd = farthest\n'
+         'valid (*) : low/high open count; “*” -&gt; low--, high++; low=max(low,0); fail if high &lt; 0</code></pre>',
+         [(542, 'jump game I: track the farthest reachable index; stuck the moment your position passes it'),
+          (595, 'jump game II: BFS by ranges — bump the jump count each time you exhaust the current reach'),
+          (545, 'valid parenthesis checker: carry a low/high open-bracket range for "*"; ok if low can return to 0')]),
+    ],
+}
+
+GUIDES = [TREES, GRAPHS, ARRAYS, STACKS, BACKTRACKING, DP, GREEDY]
 
 
 def badge(p):
