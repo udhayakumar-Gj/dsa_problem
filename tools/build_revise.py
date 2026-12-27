@@ -463,7 +463,7 @@ DP = {
          '  pick    = (prev&lt;0 || a[i]&gt;a[prev]) ? 1 + f(i+1, i) : 0\n'
          '  f = max(pick, notPick)\n'
          'patience: for x, replace first tail &gt;= x (else append); len(tails) = LIS</code></pre>',
-         [(2851, 'LIS: dp[i]=1+max(dp[j]) for j&lt;i, a[j]&lt;a[i]; or patience O(n log n)'),
+         [(2851, 'LIS: dp[i]=1+max(dp[j]) for j<i, a[j]<a[i]; or patience O(n log n)'),
           (851, 'print LIS: keep parent[] while filling dp, walk it back'),
           (603, 'largest divisible subset: sort, LIS where a[i] % a[j] == 0'),
           (640, 'longest string chain: sort by length, predecessor = drop one char'),
