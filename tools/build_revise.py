@@ -1195,6 +1195,47 @@ GREEDY = {
 GUIDES = [TREES, GRAPHS, ARRAYS, STACKS, BACKTRACKING, DP, GREEDY, BINARY_SEARCH]
 
 
+FM_RE = re.compile(r'^---\n(.*?)\n---\n', re.S)
+_LINKS = {}
+def article_links(pid):
+    """Practice links from the article's own front matter (p/<id>.md is the source of truth) —
+    the same leetcode / gfg / practice fields the main sheet's "Problem link" column uses."""
+    if pid in _LINKS:
+        return _LINKS[pid]
+    out = {}
+    path = os.path.join(ROOT, 'p', f'{pid}.md')
+    if os.path.exists(path):
+        m = FM_RE.match(open(path, encoding='utf-8').read())
+        fm = m.group(1) if m else ''
+        for k in ('leetcode', 'gfg', 'practice'):
+            mm = re.search(rf'^{k}:\s*(\S+)', fm, re.M)
+            if mm:
+                out[k] = mm.group(1)
+        mm = re.search(r'^practice_site:\s*"?([^"\n]+?)"?\s*$', fm, re.M)
+        if mm:
+            out['practice_site'] = mm.group(1)
+        if re.search(r'^leetcode_premium:\s*true', fm, re.M):
+            out['premium'] = True
+    _LINKS[pid] = out
+    return out
+
+
+def link_cell(l):
+    """The Problem link cell: LeetCode and/or GFG (or another judge via practice:), linking out to
+    the actual problem. Mirrors the main sheet's Problem link column so styling stays consistent."""
+    e = html.escape
+    parts = []
+    if l.get('leetcode'):
+        lock = ' \U0001F512' if l.get('premium') else ''
+        title = ' title="LeetCode Premium problem"' if l.get('premium') else ''
+        parts.append(f'<a href="{e(l["leetcode"])}" target="_blank" rel="noopener"{title}>LeetCode{lock} ↗</a>')
+    if l.get('gfg'):
+        parts.append(f'<a href="{e(l["gfg"])}" target="_blank" rel="noopener">GFG ↗</a>')
+    if l.get('practice'):
+        parts.append(f'<a href="{e(l["practice"])}" target="_blank" rel="noopener">{e(l.get("practice_site") or "Practice")} ↗</a>')
+    return ' · '.join(parts) if parts else '<span class="none" title="No external problem for this row (theory, or no judge hosts it)">—</span>'
+
+
 def badge(p):
     d = p['difficulty']
     return f'<span class="badge badge-{d.lower()}">{d}</span>'
@@ -1215,9 +1256,12 @@ def entry_id(e):
 def ext_row(e):
     """A problem that is in the user's revise doc but NOT in the sheet: linked to its judge, no article, no tick."""
     site = html.escape(e.get('site', 'external'))
+    link = html.escape(e['link'])
     return (f'<tr class="ext"><td>—</td>'
-            f'<td><a href="{html.escape(e["link"])}" target="_blank" rel="noopener">{html.escape(e["title"])} ↗</a></td>'
-            f'<td></td><td class="done-cell"></td>'
+            f'<td><a href="{link}" target="_blank" rel="noopener">{html.escape(e["title"])} ↗</a></td>'
+            f'<td></td>'
+            f'<td class="plink"><a href="{link}" target="_blank" rel="noopener">{site} ↗</a></td>'
+            f'<td class="done-cell"></td>'
             f'<td class="cue">{html.escape(e["cue"])} <span class="ext-tag">({site}, not in the sheet)</span></td></tr>')
 
 
@@ -1228,11 +1272,12 @@ def row(e):
 def problem_row(pid, cue):
     p = PROB.get(pid)
     if not p:
-        return f'<tr><td>{pid}</td><td colspan="4"><em>missing id {pid}</em></td></tr>'
+        return f'<tr><td>{pid}</td><td colspan="5"><em>missing id {pid}</em></td></tr>'
     link = f'{{{{ "/p/{pid}.html" | relative_url }}}}'
     title = html.escape(p['title'])
     return (f'<tr{" class=done" if pid in SOLVED else ""}><td>{pid}</td>'
-            f'<td><a href="{link}">{title}</a></td><td>{badge(p)}</td>{tick(pid)}'
+            f'<td><a href="{link}">{title}</a></td><td>{badge(p)}</td>'
+            f'<td class="plink">{link_cell(article_links(pid))}</td>{tick(pid)}'
             f'<td class="cue">{html.escape(cue)}</td></tr>')
 
 
@@ -1270,6 +1315,7 @@ def render(guide):
         out.append(f'<h2>{i}. {html.escape(title)}<span class="pat-tag">{html.escape(tag)}</span></h2>')
         out.append(f'<div class="pat-key">{key}</div>')
         out.append('<table class="prob-table"><thead><tr><th>ID</th><th>Problem</th><th>Diff</th>'
+                   '<th class="plink">Problem link</th>'
                    '<th title="Solved">✓</th><th>How to recognise / the move</th></tr></thead><tbody>')
         out += [row(e) for e in probs]
         out.append('</tbody></table></section>')
