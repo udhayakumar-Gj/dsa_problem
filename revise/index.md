@@ -12,4 +12,5 @@ permalink: /revise/
 <li><a href="{{ "/revise/backtracking.html" | relative_url }}">Recursion + Backtracking</a><span class="count">6 patterns · 28 problems · 20 solved</span></li>
 <li><a href="{{ "/revise/dp.html" | relative_url }}">Dynamic Programming</a><span class="count">8 patterns · 59 problems · 37 solved</span></li>
 <li><a href="{{ "/revise/greedy.html" | relative_url }}">Greedy Algorithms</a><span class="count">5 patterns · 19 problems · 9 solved</span></li>
+<li><a href="{{ "/revise/binary-search.html" | relative_url }}">Binary Search</a><span class="count">6 patterns · 32 problems · 27 solved</span></li>
 </ul>

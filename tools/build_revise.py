@@ -501,6 +501,144 @@ DP = {
     ],
 }
 
+BINARY_SEARCH = {
+    'slug': 'binary-search',
+    'title': 'Binary Search',
+    'blurb': ('Grouped by the technique you reach for, following the binary-search track of your revise doc. Every '
+              'problem is the same loop \u2014 repeatedly halve a <b>monotonic</b> search space until it collapses '
+              '\u2014 so the real skill is spotting what is sorted and deciding what to test at the middle. Two moves '
+              'carry most of it: on a sorted array, <b>lower bound</b> (first index with <code>a[i] &gt;= x</code>) '
+              'and <b>upper bound</b> (first with <code>a[i] &gt; x</code>) give search, floor/ceil and counts; when '
+              'the array isn\u2019t sorted, <b>binary-search on the answer</b> \u2014 guess a value, write a '
+              'feasibility check, and shrink the range. Each card has the template and a one-line trigger; click a '
+              'problem for the full walkthrough.'),
+    'tips': [
+        'Fix <b>one</b> loop convention and keep it: closed <code>[lo, hi]</code> with <code>while lo&lt;=hi</code> '
+        'and moves <code>lo=mid+1</code> / <code>hi=mid-1</code> is the safest. Never mix a half-open update into it.',
+        'Compute the middle as <code>lo + (hi - lo) / 2</code>, not <code>(lo + hi) / 2</code> \u2014 the sum can '
+        'overflow <code>int</code> for large bounds.',
+        'Keep <b>lower bound</b> and <b>upper bound</b> in your head as primitives: first <code>a[i] &gt;= x</code> '
+        'and first <code>a[i] &gt; x</code>. Floor, ceil, first/last occurrence and counts are all one of the two.',
+        'Array not sorted, but the answer is a number with a <b>monotonic yes/no</b>? That is <b>BS on the '
+        'answer</b>: set <code>lo</code>/<code>hi</code> to the extreme possible answers and search for the boundary '
+        'where feasibility flips.',
+        'For \u201cminimise the maximum\u201d / \u201cmaximise the minimum\u201d (cows, pages, painters, ship '
+        'capacity), the feasibility check is a quick greedy sweep that counts groups or placements for the guessed '
+        'value.',
+        'Rotated array: <b>one half is always sorted</b>. Identify it from the three endpoints, test whether the '
+        'target falls inside it, and recurse into the right half.',
+    ],
+    'pitfalls': [
+        'Infinite loop from a bad update: with <code>while lo&lt;=hi</code> you must step past mid; with '
+        '<code>while lo&lt;hi</code> and <code>hi=mid</code>, make sure <code>lo=mid+1</code> so the range always '
+        'shrinks.',
+        'Overflow in the midpoint: <code>(lo+hi)/2</code> can wrap. Always <code>lo+(hi-lo)/2</code> (and widen to '
+        '<code>long</code> when values, not indices, are the search space).',
+        'Lower vs upper bound differ only by <code>&gt;=</code> vs <code>&gt;</code>. Swapping them silently turns '
+        'floor into ceil and first-occurrence into last.',
+        'BS on the answer: get the <b>range</b> right. For min-of-max problems <code>lo</code> = the largest single '
+        'element (one group must hold it) and <code>hi</code> = the total sum (one group holds everything).',
+        'The feasibility function must be truly <b>monotonic</b> in the guess \u2014 if it flips back and forth, '
+        'binary search returns nonsense. Confirm \u201cworks for x \u21d2 works for every looser x\u201d before coding.',
+        'Rotated array with <b>duplicates</b>: when <code>a[lo]==a[mid]==a[hi]</code> you can\u2019t tell which half '
+        'is sorted \u2014 shrink both ends by one, degrading to O(n) in the worst case.',
+        'Median / kth of two arrays: binary-search the <b>shorter</b> array and guard the partition borders with '
+        '<code>-\u221e</code> / <code>+\u221e</code> so an empty left or right side doesn\u2019t index out of range.',
+        'Returning <code>mid</code> instead of the boundary: for bound-style searches the answer is usually '
+        '<code>lo</code> (or the saved <code>ans</code>) after the loop, not the last <code>mid</code>. Check on a '
+        '1- and 2-element input.',
+    ],
+    'sections': [
+        ('BS on a sorted array \u2014 the two bounds', 'the alphabet',
+         '<p>The whole topic grows from one loop. <b>Lower bound</b> = first index with <code>a[i] &gt;= x</code>; '
+         '<b>upper bound</b> = first with <code>a[i] &gt; x</code>. Search, insert position, floor/ceil, first/last '
+         'occurrence and counts are each one of those two with a small tweak.</p>'
+         '<pre><code>search: while lo&lt;=hi: mid=lo+(hi-lo)/2; a[mid]==x -&gt; found; a[mid]&lt;x -&gt; lo=mid+1 else hi=mid-1\n'
+         'lowerBound(x): first i with a[i]&gt;=x     // on a[mid]&gt;=x: ans=mid, hi=mid-1\n'
+         'upperBound(x): first i with a[i]&gt;x\n'
+         'count(x) = upperBound(x) - lowerBound(x)</code></pre>',
+         [(81, 'plain binary search: compare mid, go left or right'),
+          (80, 'lower bound: first index with a[i] >= x'),
+          (82, 'upper bound: first index with a[i] > x'),
+          (89, 'search-insert position = lower bound of x'),
+          (86, 'floor = last a[i] <= x; ceil = first a[i] >= x (the lower bound)'),
+          (85, 'first & last occurrence = lowerBound(x) and upperBound(x) - 1'),
+          (229, 'count of x = upperBound(x) - lowerBound(x)')]),
+
+        ('BS on a rotated array \u2014 find the sorted half', 'which half is sorted?',
+         '<p>A rotation leaves <b>one half still sorted</b>. Read it off from <code>a[lo]</code>, <code>a[mid]</code>, '
+         '<code>a[hi]</code>; if the target lies inside the sorted half, search it, otherwise search the other half. '
+         'The minimum sits at the single \u201cdrop\u201d, and its index is the rotation count.</p>'
+         '<pre><code>if a[lo]&lt;=a[mid]:              // left half sorted\n'
+         '   a[lo]&lt;=x&lt;a[mid] ? hi=mid-1 : lo=mid+1\n'
+         'else:                          // right half sorted\n'
+         '   a[mid]&lt;x&lt;=a[hi] ? lo=mid+1 : hi=mid-1\n'
+         'min: step toward the unsorted half; index of min = how many rotations</code></pre>',
+         [(87, 'rotated search I (distinct): find the sorted half, then pick the side'),
+          (88, 'rotated search II (duplicates): a[lo]==a[mid]==a[hi] -> shrink both ends'),
+          (83, 'find minimum: move toward the unsorted half (the drop)'),
+          (84, 'rotation count = index of the minimum element')]),
+
+        ('BS on a broken shape \u2014 single element & peaks', 'local comparison',
+         '<p>No global sort, but a local rule still halves the space. In a sorted array of pairs, the <b>parity</b> of '
+         'the index tells you which side the lone element is on. For a peak, compare <code>a[mid]</code> with its '
+         'neighbour and walk uphill.</p>'
+         '<pre><code>single element: pairs line up (even, odd); past the lone one the parity flips -&gt; go to the broken side\n'
+         'peak: a[mid]&gt;a[mid+1] ? hi=mid (peak is here/left) : lo=mid+1 (it still rises to the right)</code></pre>',
+         [(2770, 'single element: before the lone one, pairs start at even indices \u2014 BS on parity'),
+          (75, 'peak element: if a[mid] < a[mid+1] go right (uphill), else go left')]),
+
+        ('BS on the answer \u2014 guess & check', 'the big one',
+         '<p>When the array isn\u2019t sorted but the answer is a number with a <b>monotonic</b> <code>feasible(x)</code>, '
+         'binary-search the value. Set <code>lo</code>/<code>hi</code> to the smallest/largest possible answer, write '
+         'the feasibility check, and shrink toward the boundary. Every \u201cminimise the max\u201d / \u201cmaximise '
+         'the min\u201d problem is this shape.</p>'
+         '<pre><code>lo, hi = minPossible, maxPossible\n'
+         'while lo&lt;=hi:\n'
+         '   mid = lo+(hi-lo)/2\n'
+         '   feasible(mid) ? (ans=mid, hi=mid-1)   // try to do better\n'
+         '                 : lo=mid+1\n'
+         'return ans   // the first/last value where feasible flips</code></pre>',
+         [(92, 'square root: largest m with m*m <= n'),
+          (91, 'nth root: largest m with m^n <= x (mind overflow)'),
+          (93, 'smallest divisor: smallest d with sum(ceil(a[i]/d)) <= limit'),
+          (94, 'Koko bananas: smallest speed k with hours(k) <= H'),
+          (95, 'M bouquets: smallest day where you can cut M bouquets'),
+          (161, 'ship within D days: smallest capacity with days(cap) <= D'),
+          (600, 'kth missing positive: BS on index, missing before i = a[i] - (i+1)'),
+          (73, 'aggressive cows: largest min-distance that still places all cows'),
+          (74, 'book allocation: smallest max-pages so students needed <= m'),
+          (79, 'split array largest sum: smallest max-subarray-sum with <= k parts'),
+          (805, "painter's partition: smallest time so painters needed <= k"),
+          (78, 'gas stations: smallest max gap achievable with k extra stations (BS on reals)')]),
+
+        ('BS on a 2D matrix', 'flatten or stair-step',
+         '<p>Two shapes. If every row continues the previous one (fully sorted), treat the grid as a single array of '
+         'length <code>m*n</code> and BS once, mapping <code>mid</code> to <code>(mid/n, mid%n)</code>. If only rows '
+         'and columns are sorted, <b>stair-step</b> from a corner. Row/column questions reduce to a per-row binary '
+         'search.</p>'
+         '<pre><code>fully sorted: one BS over m*n, cell = grid[mid/n][mid%n]\n'
+         'row+col sorted: start top-right; x&lt;cell -&gt; left (col--), x&gt;cell -&gt; down (row++)\n'
+         'row with max 1s: lowerBound(1) in each row; fewest zeros wins</code></pre>',
+         [(66, 'row with max 1s: lowerBound(1) per row, keep the earliest'),
+          (69, 'search 2D matrix (fully sorted): one BS over m*n, map mid to (r, c)'),
+          (68, 'search 2D matrix II (row+col sorted): stair-step from the top-right corner'),
+          (65, 'peak in 2D: BS on columns, take the row-max of mid, climb to the bigger neighbour'),
+          (67, 'matrix median: BS on value, count elements <= mid across rows (per-row upperBound)')]),
+
+        ('Median / kth of two sorted arrays \u2014 partition', 'partition the halves',
+         '<p>Don\u2019t merge. Binary-search a cut in the <b>shorter</b> array; the cut in the other is fixed by how '
+         'many elements the combined left half needs. Slide the cut until <code>maxLeft &lt;= minRight</code> across '
+         'both, then the border values give the median (or the kth element). Use <code>-\u221e</code>/<code>+\u221e</code> '
+         'for the empty sides.</p>'
+         '<pre><code>cut1 in [0..m] on the shorter arr;  cut2 = half - cut1\n'
+         'l1=a[cut1-1] r1=a[cut1]   l2=b[cut2-1] r2=b[cut2]    // -INF / +INF at the ends\n'
+         'l1&lt;=r2 and l2&lt;=r1 ? answer is at the border : (l1&gt;r2 ? move cut1 left : move it right)</code></pre>',
+         [(77, 'median of two sorted: partition so both left halves hold the smaller half'),
+          (2767, 'kth of two sorted: same partition, with half = k')]),
+    ],
+}
+
 BACKTRACKING = {
     'slug': 'backtracking',
     'title': 'Recursion + Backtracking',
@@ -1054,7 +1192,7 @@ GREEDY = {
     ],
 }
 
-GUIDES = [TREES, GRAPHS, ARRAYS, STACKS, BACKTRACKING, DP, GREEDY]
+GUIDES = [TREES, GRAPHS, ARRAYS, STACKS, BACKTRACKING, DP, GREEDY, BINARY_SEARCH]
 
 
 def badge(p):
